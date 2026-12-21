@@ -1,372 +1,234 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Memory Club 🧸</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory Club 🧸</title>
+<meta name="claude:search" content="Memory Club is a cute dark-themed memory gaming dashboard with Memory Match, ten mini games, game modes, friend challenge links, achievements, statistics, a local leaderboard and settings. Progress is saved in the browser. Sparkle cursor effects and six colour themes.">
+<link rel="stylesheet" href="style.css">
 </head>
-
 <body data-theme="cocoa">
-    <div class="app">
-        <aside class="sidebar">
-            <div class="brand">✿ memory<span>club</span><small>PLAY • THINK • SMILE</small></div>
-            <span class="mobile-tag">YOUR HAPPY PLACE ✨</span>
-            <div class="mini-profile">
-                <span id="sideAvatar">🐰</span>
-                <b id="sideName">Player</b>
-            </div>
-            <nav>
-                <a href="#dashboard">🏠 Dashboard</a>
-                <a href="#gameZone">🎮 Mini Games</a>
-                <a href="#play">🧠 Memory Match</a>
-                <a href="#settings">⚙️ Profile</a>
-                <a href="#pet">🐾 My Pet</a>
-                <a href="#rewards">🏆 Rewards</a>
-                <a href="#friend">💌 Friend Challenge</a>
-                <a href="#shop">🛍️ Coin Shop</a>
-                <a href="#trophies">🏅 Trophies</a>
-                <a href="#stickers">💌 Stickers</a>
-                <a href="#missions">🗓️ Missions</a>
-                <a href="#statsPanel">📊 Statistics</a>
-                <a href="#records">📚 Records</a>
-            </nav>
-            <div class="side-note">🌟<b>A little play<br>makes a bright day!</b><small>Keep your brain
-                    sparkling.</small></div>
-        </aside>
+<div class="app">
+  <header class="topbar">
+    <button id="menuBtn" class="icon-btn" aria-label="Open menu" aria-expanded="false">☰</button>
+    <div class="brand">✿ memory<span>club</span></div>
+    <span class="top-xp">✨ <b id="mxp">0</b> XP</span>
+  </header>
+  <div id="scrim" class="scrim"></div>
 
-        <main>
-            <header class="top-header">
-                <div class="welcome">
-                    <small class="eyebrow">YOUR HAPPY PLACE ✨</small>
-                    <h1>Hey, <span id="helloName">Player</span>! <span id="helloAvatar">🐰</span></h1>
-                    <p>Ready for a little memory magic?</p>
-                </div>
-                <div class="top-actions">
-                    <div class="coins">🪙 <b id="coins">0</b><small>COINS</small></div>
-                    <label class="theme-control">🎨 Theme
-                        <select id="appTheme">
-                            <option value="cocoa">Cocoa brown 🤎</option>
-                            <option value="caramel">Caramel latte 🍯</option>
-                            <option value="midnight">Midnight berry 🌙</option>
-                            <option value="galaxy">Galaxy purple 🔮</option>
-                            <option value="forest">Dark forest 🌲</option>
-                            <option value="rose">Dark rose 🌹</option>
-                        </select>
-                    </label>
-                    <button id="soundBtn" class="icon-btn" title="Toggle sound">🔇</button>
-                </div>
-            </header>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">✿ memory<span>club</span><small>PLAY • THINK • SMILE</small></div>
+    <div class="mini-profile"><span id="sideAvatar">🐰</span><b id="sideName">Player</b></div>
+    <nav>
+      <a href="#home">🏠 Home</a>
+      <a href="#play">🎮 Play Games</a>
+      <a href="#modes">🧩 Game Modes</a>
+      <a href="#friend">💌 Challenge a Friend</a>
+      <a href="#achievements">🏆 Achievements</a>
+      <a href="#stats">📊 Statistics</a>
+      <a href="#leaderboard">🏅 Leaderboard</a>
+      <a href="#preferences">⚙️ Settings</a>
+    </nav>
+    <div class="side-note">🌟<b>A little play<br>makes a bright day!</b><small>Keep your brain sparkling.</small></div>
+  </aside>
 
-            <section class="stats">
-                <article>✨<div><small>TOTAL XP</small><b id="xp">0</b></div>
-                </article>
-                <article>🔥<div><small>DAILY STREAK</small><b id="streak">0 days</b></div>
-                </article>
-                <article>🏅<div><small>BEST SCORE</small><b id="best">—</b></div>
-                </article>
-            </section>
-
-            <section class="dashboard panel" id="dashboard">
-                <div class="dashboard-heading">
-                    <div>
-                        <small class="eyebrow">YOUR SPACE AT A GLANCE</small>
-                        <h2>🌷 Your Dashboard</h2>
-                        <p class="muted">Choose where you want to go today!</p>
-                    </div>
-                    <span class="pill">ALL FEATURES</span>
-                </div>
-                <div class="dashboard-grid">
-                    <a class="dash-card" href="#gameZone"><span>🎮</span><b>Game Zone</b><small>Play mini
-                            games</small></a>
-                    <a class="dash-card" href="#play"><span>🧠</span><b>Memory Match</b><small>Train your
-                            brain</small></a>
-                    <a class="dash-card" href="#friend"><span>💌</span><b>Friend Challenge</b><small>Challenge a
-                            friend</small></a>
-                    <a class="dash-card" href="#pet"><span>🐾</span><b>My Pet</b><small>Care for your pet</small></a>
-                    <a class="dash-card" href="#shop"><span>🛍️</span><b>Coin Shop</b><small>Explore
-                            accessories</small></a>
-                    <a class="dash-card" href="#rewards"><span>🏆</span><b>Achievements</b><small>Collect
-                            rewards</small></a>
-                    <a class="dash-card" href="#stickers"><span>💌</span><b>Stickers</b><small>Your
-                            collection</small></a>
-                    <a class="dash-card" href="#missions"><span>🗓️</span><b>Weekly Missions</b><small>Complete your
-                            goals</small></a>
-                    <a class="dash-card" href="#trophies"><span>🏅</span><b>Trophy Room</b><small>See your
-                            trophies</small></a>
-                    <a class="dash-card" href="#statsPanel"><span>📊</span><b>Statistics</b><small>Track your
-                            progress</small></a>
-                    <a class="dash-card" href="#records"><span>📚</span><b>My Records</b><small>View game
-                            history</small></a>
-                    <a class="dash-card" href="#settings"><span>⚙️</span><b>My Profile</b><small>Personalise your
-                            account</small></a>
-                </div>
-            </section>
-
-            <section class="arcade panel" id="gameZone">
-                <div class="arcade-heading">
-                    <div>
-                        <small class="eyebrow">PICK YOUR NEXT ADVENTURE</small>
-                        <h2>✨ The Game Zone</h2>
-                        <p class="muted">Little games, big brain power. Choose one and have fun!</p>
-                    </div>
-                    <span class="pill">10 MINI GAMES</span>
-                </div>
-                <div class="game-cards">
-                    <button class="game-card blue" data-mini="number"><span class="game-icon">🔢</span><b>Number
-                            Memory</b><small>Remember the number</small></button>
-                    <button class="game-card pink" data-mini="color"><span class="game-icon">🌈</span><b>Color
-                            Genius</b><small>Repeat the pattern</small></button>
-                    <button class="game-card yellow" data-mini="tap"><span class="game-icon">⚡</span><b>Quick
-                            Tap</b><small>Tap as fast as you can</small></button>
-                    <button class="game-card mint" data-mini="math"><span class="game-icon">🧮</span><b>Math
-                            Sprint</b><small>Solve it quickly</small></button>
-                    <button class="game-card lilac" data-mini="word"><span class="game-icon">🔤</span><b>Word
-                            Scramble</b><small>Unscramble the word</small></button>
-                    <button class="game-card coral" data-mini="odd"><span class="game-icon">🔍</span><b>Odd One
-                            Out</b><small>Spot the different emoji</small></button>
-                    <button class="game-card sky" data-mini="react"><span class="game-icon">🚦</span><b>Reaction
-                            Rush</b><small>Tap when it turns green</small></button>
-                    <button class="game-card sand" data-mini="missing"><span class="game-icon">🫣</span><b>Missing
-                            Emoji</b><small>Which one disappeared?</small></button>
-                    <button class="game-card rose2" data-mini="guess"><span class="game-icon">🎯</span><b>Number
-                            Guess</b><small>Higher or lower?</small></button>
-                    <button class="game-card sage" data-mini="typing"><span class="game-icon">⌨️</span><b>Speed
-                            Typer</b><small>Type the words fast</small></button>
-                </div>
-                <div class="mini-stage" id="miniStage" aria-live="polite">
-                    <div><span class="stage-emoji">🎮</span><b>Choose a mini game to begin!</b><small>Your scores earn
-                            bonus XP and coins.</small></div>
-                </div>
-            </section>
-
-            <section class="panel" id="play">
-                <div class="panel-title">
-                    <div>
-                        <small class="eyebrow">LET'S PLAY</small>
-                        <h2>🧠 Memory Match</h2>
-                    </div>
-                    <span class="pill" id="levelPill">LEVEL 1</span>
-                </div>
-
-                <div class="controls">
-                    <label>Difficulty
-                        <select id="difficulty">
-                            <option value="easy">Easy · 8 pairs</option>
-                            <option value="medium">Medium · 10 pairs</option>
-                            <option value="hard">Hard · 12 pairs</option>
-                        </select>
-                    </label>
-                    <label>Game mode
-                        <select id="mode">
-                            <option value="solo">Solo challenge</option>
-                            <option value="duo">Two players</option>
-                            <option value="treasure">💎 Treasure hunt</option>
-                        </select>
-                    </label>
-                    <label>Card theme
-                        <select id="cardTheme">
-                            <option value="animals">Cute animals</option>
-                            <option value="food">Yummy treats</option>
-                            <option value="space">Space buddies</option>
-                            <option value="nature">Nature magic</option>
-                        </select>
-                    </label>
-                </div>
-
-                <div class="turnline">
-                    <b id="turn">🐰 Player 1's turn</b>
-                    <span id="timer">⏳ 01:30</span>
-                    <span id="moves">0 moves</span>
-                </div>
-                <div class="track">
-                    <div id="progress"></div>
-                </div>
-                <div class="treasure-note hidden" id="treasureNote">💎 Treasure hunt: find the hidden diamond pair for
-                    bonus coins!</div>
-                <div class="board-wrap">
-                    <div id="board" class="board"></div>
-                    <div id="pauseCover" class="pause-cover hidden">
-                        <div>⏸️</div>
-                        <h3>Game paused</h3>
-                        <p>Your cards are waiting!</p>
-                        <button id="resumeBtn" class="primary">Resume game</button>
-                    </div>
-                </div>
-                <p id="message" class="message">Pick two cards and find their twins!</p>
-                <div class="actions">
-                    <button id="hintBtn" class="soft">💡 Hint <b id="hints">3</b></button>
-                    <button id="timeBtn" class="soft">⏰ +15 sec <b id="boosts">1</b></button>
-                    <button id="pauseBtn" class="soft">⏸ Pause</button>
-                    <button id="newBtn" class="primary">↻ New game</button>
-                </div>
-                <p class="note">🎵 Sound effects can be toggled with the speaker button. Your current game is
-                    auto-saved.</p>
-            </section>
-
-            <div class="duo">
-                <section class="panel daily">
-                    <span>🌞</span>
-                    <div class="grow">
-                        <small class="eyebrow">TODAY'S LITTLE QUEST</small>
-                        <h3>Daily Memory Challenge</h3>
-                        <p id="dailyText">Finish a game today to collect your daily reward.</p>
-                    </div>
-                    <b>+50 XP<br><small>🪙 +20 coins</small></b>
-                </section>
-                <section class="panel">
-                    <div class="grow">
-                        <h3>Level journey 🚀</h3>
-                        <div class="level">
-                            <b id="level">1</b>
-                            <div>
-                                <strong id="levelName">Little learner</strong>
-                                <small id="levelText">0 / 100 XP to next level</small>
-                            </div>
-                        </div>
-                        <div class="track">
-                            <div id="xpProgress"></div>
-                        </div>
-                    </div>
-                </section>
-            </div>
-
-            <div class="trio">
-                <section class="panel" id="settings">
-                    <h3>My player ✏️</h3>
-                    <label>Your name
-                        <input id="playerName" maxlength="16" value="Player">
-                    </label>
-                    <label>Choose avatar
-                        <select id="avatar">
-                            <option>🐰</option>
-                            <option>🐻</option>
-                            <option>🐸</option>
-                            <option>🦊</option>
-                            <option>🐼</option>
-                            <option>🐱</option>
-                            <option>🦄</option>
-                            <option>🐧</option>
-                        </select>
-                    </label>
-                    <div class="dressup">
-                        <b>✨ Outfit / accessory</b>
-                        <select id="accessory">
-                            <option value="">No accessory</option>
-                        </select>
-                        <p class="tiny">Purchase accessories in the Coin Shop first.</p>
-                    </div>
-                </section>
-
-                <section class="panel" id="pet">
-                    <h3>🐾 My virtual pet</h3>
-                    <div class="pet-card">
-                        <div id="petFace" class="pet-face">🐣</div>
-                        <div>
-                            <b id="petName">Bubbles</b>
-                            <p id="petMood" class="muted">Your pet is feeling happy!</p>
-                        </div>
-                    </div>
-                    <div class="inline-actions">
-                        <button id="feedPet" class="soft">🍓 Feed · 5 coins</button>
-                        <button id="playPet" class="soft">🎾 Play</button>
-                    </div>
-                    <p class="tiny" id="petStatus">Pet happiness: 70/100</p>
-                    <div class="track">
-                        <div id="petBar" style="width:70%"></div>
-                    </div>
-                </section>
-
-                <section class="panel" id="rewards">
-                    <h3>My achievements 🏆</h3>
-                    <div id="badges" class="badges"></div>
-                    <p class="tiny">Unlock badges by playing and reaching milestones.</p>
-                    <button id="spinWheel" class="primary full">🎡 Spin daily reward wheel</button>
-                    <p id="wheelStatus" class="tiny"></p>
-                </section>
-            </div>
-
-            <section class="panel" id="friend">
-                <h3>💌 Friend challenge</h3>
-                <p class="muted">Create a challenge link with your current difficulty and card theme. Send it to a
-                    friend and see who gets the better score!</p>
-                <div class="inline-actions">
-                    <button id="makeChallenge" class="primary">Create challenge link</button>
-                    <button id="copyChallenge" class="soft" disabled>Copy link</button>
-                </div>
-                <p id="challengeText" class="tiny">Your challenge link will appear here.</p>
-            </section>
-
-            <section class="feature-grid">
-                <section class="panel" id="shop">
-                    <h3>🛍️ Coin shop</h3>
-                    <p class="muted">Spend your coins on cute accessories and stickers.</p>
-                    <div id="shopItems" class="shop-grid"></div>
-                </section>
-                <section class="panel" id="trophies">
-                    <h3>🏆 Trophy room</h3>
-                    <div id="trophyRoom" class="trophy-room"></div>
-                </section>
-                <section class="panel" id="stickers">
-                    <h3>💌 Sticker collection</h3>
-                    <div id="stickerShelf" class="sticker-shelf"></div>
-                    <p class="tiny">Earn stickers by playing games and completing missions.</p>
-                </section>
-                <section class="panel" id="missions">
-                    <h3>🗓️ Weekly missions</h3>
-                    <p class="muted" id="weekReset">Your missions refresh every Monday.</p>
-                    <div id="missionList" class="mission-list"></div>
-                </section>
-            </section>
-
-            <section class="panel stats-panel" id="statsPanel">
-                <h3>📊 Personal statistics dashboard</h3>
-                <div class="stats-grid">
-                    <article><small>GAMES PLAYED</small><b id="statGames">0</b></article>
-                    <article><small>PAIRS MATCHED</small><b id="statPairs">0</b></article>
-                    <article><small>TOTAL MOVES</small><b id="statMoves">0</b></article>
-                    <article><small>AVERAGE SCORE</small><b id="statAverage">0</b></article>
-                </div>
-                <div class="stats-bottom">
-                    <div><b>Recent performance</b>
-                        <div id="performanceBars" class="performance-bars"></div>
-                    </div>
-                    <div><b>Player milestones</b>
-                        <p id="milestones" class="muted">Play your first game to start your stats journey.</p>
-                    </div>
-                </div>
-            </section>
-
-            <section class="records" id="records">
-                <section class="panel">
-                    <h3>🏅 Local leaderboard</h3>
-                    <div id="leaderboard" class="record-list"></div>
-                    <p class="tiny">Scores are saved in this browser, not shared online.</p>
-                </section>
-                <section class="panel">
-                    <h3>📖 Recent games <button id="clearHistory" class="text-btn">Clear</button></h3>
-                    <div id="history" class="record-list"></div>
-                </section>
-            </section>
-
-            <footer>Memory Club · A happy little workout for your brain 💗</footer>
-        </main>
-    </div>
-
-    <div id="toast" class="toast"></div>
-    <div id="winModal" class="overlay hidden">
-        <div class="win-box">
-            <div class="confetti">🎉 ✨ 🎊</div>
-            <div class="trophy">🏆</div>
-            <small class="eyebrow">YOU DID IT!</small>
-            <h2 id="winTitle">Brilliant matching!</h2>
-            <p id="winSummary"></p>
-            <div id="winRewards" class="win-rewards"></div>
-            <button id="againBtn" class="primary">Play another round ✨</button>
+  <main>
+    <!-- 1 HOME -->
+    <section class="view" id="home">
+      <div class="top-header panel">
+        <div class="welcome">
+          <small class="eyebrow">YOUR HAPPY PLACE ✨</small>
+          <h1>Hey, <span id="helloName">Player</span>! <span id="helloAvatar">🐰</span></h1>
+          <p>Ready for a little memory magic?</p>
         </div>
-    </div>
-    <script src="script.js"></script>
-</body>
+        <button class="primary" id="quickPlay">▶ Quick Play</button>
+      </div>
+      <div class="tiles">
+        <article class="tile">✨<div><small>TOTAL XP</small><b id="xp">0</b></div></article>
+        <article class="tile">🚀<div><small>LEVEL</small><b id="levelTile">1</b></div></article>
+        <article class="tile">🔥<div><small>STREAK</small><b id="streak">0 days</b></div></article>
+        <article class="tile">🏅<div><small>BEST SCORE</small><b id="best">—</b></div></article>
+        <article class="tile">🎲<div><small>GAMES</small><b id="gamesT">0</b></div></article>
+      </div>
+      <div class="two">
+        <section class="panel">
+          <h3>Level journey 🚀</h3>
+          <div class="level"><b id="level">1</b><div><strong id="levelName">Little learner</strong><small id="levelText">0 / 100 XP</small></div></div>
+          <div class="track"><div id="xpProgress"></div></div>
+          <p class="tiny" id="dailyText"></p>
+        </section>
+        <section class="panel">
+          <h3>Recent activity 🕒</h3>
+          <div id="recent" class="list"></div>
+        </section>
+      </div>
+      <div class="quick">
+        <a class="dash-card" href="#play"><span>🎮</span><b>Play Games</b></a>
+        <a class="dash-card" href="#modes"><span>🧩</span><b>Game Modes</b></a>
+        <a class="dash-card" href="#friend"><span>💌</span><b>Challenge</b></a>
+        <a class="dash-card" href="#achievements"><span>🏆</span><b>Achievements</b></a>
+        <a class="dash-card" href="#stats"><span>📊</span><b>Statistics</b></a>
+        <a class="dash-card" href="#leaderboard"><span>🏅</span><b>Leaderboard</b></a>
+        <a class="dash-card" href="#preferences"><span>⚙️</span><b>Settings</b></a>
+      </div>
+    </section>
 
+    <!-- 2 PLAY -->
+    <section class="view hidden" id="play">
+      <div class="panel">
+        <div class="tabs">
+          <button class="tab active" data-tab="mmPane">🧠 Memory Match</button>
+          <button class="tab" data-tab="miniPane">🎯 Mini Games</button>
+        </div>
+
+        <div id="mmPane">
+          <div class="controls">
+            <label>Difficulty
+              <select id="difficulty"><option value="easy">Easy · 8 pairs</option><option value="medium">Medium · 10 pairs</option><option value="hard">Hard · 12 pairs</option></select>
+            </label>
+            <label>Mode
+              <select id="mode"><option value="solo">Classic / Solo</option><option value="duo">Two players</option><option value="treasure">💎 Treasure hunt</option><option value="timed">⏱ Timed challenge</option></select>
+            </label>
+            <label>Cards
+              <select id="cardTheme"><option value="animals">Cute animals</option><option value="food">Yummy treats</option><option value="space">Space buddies</option><option value="nature">Nature magic</option></select>
+            </label>
+          </div>
+          <div class="turnline"><b id="turn">🐰 Player</b><span id="timer">⏳ 01:30</span><span id="moves">0 moves</span></div>
+          <div class="track"><div id="progress"></div></div>
+          <div class="treasure-note hidden" id="treasureNote">💎 One hidden pair is the treasure. Find it for +25 bonus XP!</div>
+          <div class="board-wrap">
+            <div id="board" class="board"></div>
+            <div id="pauseCover" class="pause-cover hidden"><div>⏸️</div><h3>Game paused</h3><button id="resumeBtn" class="primary">Resume game</button></div>
+          </div>
+          <p id="message" class="message">Pick two cards and find their twins!</p>
+          <div class="actions">
+            <button id="hintBtn" class="soft">💡 Hint <b id="hints">3</b></button>
+            <button id="timeBtn" class="soft">⏰ +15s <b id="boosts">1</b></button>
+            <button id="pauseBtn" class="soft">⏸ Pause</button>
+            <button id="newBtn" class="primary">↻ New game</button>
+          </div>
+        </div>
+
+        <div id="miniPane" class="hidden">
+          <div id="miniGrid" class="game-cards">
+            <button class="game-card blue" data-mini="number"><span class="game-icon">🔢</span><b>Number Memory</b><small>Remember the number</small></button>
+            <button class="game-card pink" data-mini="color"><span class="game-icon">🌈</span><b>Color Genius</b><small>Repeat the pattern</small></button>
+            <button class="game-card yellow" data-mini="tap"><span class="game-icon">⚡</span><b>Quick Tap</b><small>Tap as fast as you can</small></button>
+            <button class="game-card mint" data-mini="math"><span class="game-icon">🧮</span><b>Math Sprint</b><small>Solve it quickly</small></button>
+            <button class="game-card lilac" data-mini="word"><span class="game-icon">🔤</span><b>Word Scramble</b><small>Unscramble the word</small></button>
+            <button class="game-card coral" data-mini="odd"><span class="game-icon">🔍</span><b>Odd One Out</b><small>Spot the different emoji</small></button>
+            <button class="game-card sky" data-mini="react"><span class="game-icon">🚦</span><b>Reaction Rush</b><small>Tap when it turns green</small></button>
+            <button class="game-card sand" data-mini="missing"><span class="game-icon">🫣</span><b>Missing Emoji</b><small>Which one vanished?</small></button>
+            <button class="game-card rose2" data-mini="guess"><span class="game-icon">🎯</span><b>Number Guess</b><small>Higher or lower?</small></button>
+            <button class="game-card sage" data-mini="typing"><span class="game-icon">⌨️</span><b>Speed Typer</b><small>Type the words fast</small></button>
+          </div>
+          <button id="miniBack" class="soft hidden">← All mini games</button>
+          <div class="mini-stage hidden" id="miniStage" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 MODES -->
+    <section class="view hidden" id="modes">
+      <div class="panel"><small class="eyebrow">HOW DO YOU WANT TO PLAY?</small><h2>🧩 Game Modes</h2></div>
+      <div class="modes-grid">
+        <article class="panel mode-card"><span>🧸</span><h3>Classic / Solo</h3><p class="muted">Match every pair before the clock runs out. Fewer moves and more time left means a higher score.</p><button class="primary" data-mode="solo">Play Classic</button></article>
+        <article class="panel mode-card"><span>👯</span><h3>Two Player</h3><p class="muted">Take turns on one device. A match keeps your turn, a miss passes it. Most pairs wins.</p><button class="primary" data-mode="duo">Play Two Player</button></article>
+        <article class="panel mode-card"><span>💎</span><h3>Treasure Hunt</h3><p class="muted">One secret pair is the treasure. Find it for +25 bonus XP.</p><button class="primary" data-mode="treasure">Start Hunt</button></article>
+        <article class="panel mode-card"><span>⏱</span><h3>Timed Challenge</h3><p class="muted">Only 60 seconds on any difficulty. Time left counts double in your score.</p><button class="primary" data-mode="timed">Start Timed</button></article>
+      </div>
+    </section>
+
+    <!-- 4 FRIEND -->
+    <section class="view hidden" id="friend">
+      <div class="two">
+        <section class="panel">
+          <h3>💌 Create a challenge</h3>
+          <p class="muted">Uses your current difficulty, mode and card theme plus your best score. Send the link or code to a friend.</p>
+          <div class="actions left"><button id="makeChallenge" class="primary">Create challenge</button><button id="copyChallenge" class="soft" disabled>Copy link</button></div>
+          <p class="tiny">Code: <b id="chCode">—</b></p>
+          <p class="tiny wrap" id="chLink">Your link will appear here.</p>
+        </section>
+        <section class="panel">
+          <h3>🎟️ Join a challenge</h3>
+          <input id="joinInput" placeholder="Paste a code or link">
+          <div class="actions left"><button id="joinBtn" class="primary">Join</button></div>
+          <div id="chDetails" class="muted tiny">No active challenge.</div>
+        </section>
+      </div>
+      <section class="panel">
+        <h3>📜 Challenge history</h3>
+        <div id="chHistory" class="list"></div>
+        <p class="tiny">Challenges are link-based. Scores are not synced online: your friend's score is the one stored in the link. Live multiplayer would need a backend (see notes in script.js).</p>
+      </section>
+    </section>
+
+    <!-- 5 ACHIEVEMENTS -->
+    <section class="view hidden" id="achievements">
+      <div class="panel">
+        <div class="panel-title"><h2>🏆 Achievements</h2><span class="pill" id="achCount">0 / 9</span></div>
+        <div id="achGrid" class="ach-grid"></div>
+      </div>
+    </section>
+
+    <!-- 6 STATS -->
+    <section class="view hidden" id="stats">
+      <div class="panel"><h3>📊 My statistics</h3><div id="statTiles" class="stats-grid"></div></div>
+      <div class="two">
+        <section class="panel"><h3>Recent performance</h3><div id="performanceBars" class="performance-bars"></div><p class="tiny">Last 10 Memory Match scores.</p></section>
+        <section class="panel"><h3>Recent game history</h3><div id="statHistory" class="list"></div></section>
+      </div>
+    </section>
+
+    <!-- 7 LEADERBOARD -->
+    <section class="view hidden" id="leaderboard">
+      <div class="panel">
+        <div class="panel-title"><h3>🏅 Local leaderboard</h3>
+          <select id="lbFilter" class="slim"><option value="all">All time</option><option value="recent">Recent games</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
+        </div>
+        <p class="tiny">Local rankings: saved in this browser only, not shared online.</p>
+        <div id="lbSummary" class="lb-summary"></div>
+        <div id="lbList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- 8 SETTINGS -->
+    <section class="view hidden" id="preferences">
+      <div class="settings-grid">
+        <section class="panel"><h3>👤 Profile</h3>
+          <label>Player name<input id="playerName" maxlength="16"></label>
+          <label>Avatar<select id="avatar"><option>🐰</option><option>🐻</option><option>🐸</option><option>🦊</option><option>🐼</option><option>🐱</option><option>🦄</option><option>🐧</option></select></label>
+          <p class="tiny" id="profileInfo"></p>
+        </section>
+        <section class="panel"><h3>🎨 Appearance</h3>
+          <label>Theme<select id="appTheme"><option value="cocoa">Cocoa Brown 🤎</option><option value="caramel">Caramel Latte 🍯</option><option value="midnight">Midnight Berry 🌙</option><option value="galaxy">Galaxy Purple 🔮</option><option value="forest">Dark Forest 🌲</option><option value="rose">Dark Rose 🌹</option></select></label>
+          <div class="switch-row"><span>Sparkles &amp; animations</span><button id="fxToggle" class="soft">On</button></div>
+          <div class="switch-row"><span>Sound</span><button id="soundToggle" class="soft">Off</button></div>
+        </section>
+        <section class="panel"><h3>🎮 Game preferences</h3>
+          <label>Default difficulty<select id="defDiff"><option value="easy">Easy · 8 pairs</option><option value="medium">Medium · 10 pairs</option><option value="hard">Hard · 12 pairs</option></select></label>
+          <label>Default card theme<select id="defCards"><option value="animals">Cute animals</option><option value="food">Yummy treats</option><option value="space">Space buddies</option><option value="nature">Nature magic</option></select></label>
+        </section>
+        <section class="panel"><h3>💾 Data</h3>
+          <p class="tiny">Progress saves automatically in this browser.</p>
+          <div class="stack"><button id="restoreBtn" class="soft">↺ Restore saved game</button><button id="clearBtn" class="soft">Clear game history</button><button id="resetBtn" class="soft danger">Reset all progress</button></div>
+        </section>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+<div id="winModal" class="overlay hidden">
+  <div class="win-box">
+    <div class="trophy" id="winIcon">🏆</div>
+    <small class="eyebrow" id="winEyebrow">YOU DID IT!</small>
+    <h2 id="winTitle">Brilliant matching!</h2>
+    <p id="winSummary"></p>
+    <div id="winRewards" class="win-rewards"></div>
+    <div class="actions"><button id="againBtn" class="primary">Play again ✨</button><button id="closeWin" class="soft">Close</button></div>
+  </div>
+</div>
+<script src="script.js"></script>
+</body>
 </html>
