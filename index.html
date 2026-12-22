@@ -88,7 +88,7 @@
         <div id="mmPane">
           <div class="controls">
             <label>Difficulty
-              <select id="difficulty"><option value="easy">Easy · 8 pairs</option><option value="medium">Medium · 10 pairs</option><option value="hard">Hard · 12 pairs</option></select>
+              <select id="difficulty"><option value="easy">Easy · 6 pairs</option><option value="medium">Medium · 10 pairs</option><option value="hard">Hard · 12 pairs</option><option value="expert">Expert · 16 pairs</option></select>
             </label>
             <label>Mode
               <select id="mode"><option value="solo">Classic / Solo</option><option value="duo">Two players</option><option value="treasure">💎 Treasure hunt</option><option value="timed">⏱ Timed challenge</option></select>
@@ -114,7 +114,7 @@
         </div>
 
         <div id="miniPane" class="hidden">
-          <label class="mini-diff">Mini-game level <select id="miniDiff" class="slim"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
+          <label class="mini-diff">Mini-game level <select id="miniDiff" class="slim"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select></label>
           <div id="miniGrid" class="game-cards">
             <button class="game-card blue" data-mini="number"><span class="game-icon">🔢</span><b>Number Memory</b><small>Remember the number</small></button>
             <button class="game-card pink" data-mini="color"><span class="game-icon">🌈</span><b>Color Genius</b><small>Repeat the pattern</small></button>
@@ -137,8 +137,7 @@
           <div class="actions left"><button id="dailyPlay" class="primary">▶ Play today's challenge</button><button id="dailyShare" class="soft" disabled>📤 Share result</button></div>
           <p class="tiny" id="dailyStatus"></p>
           <h3 style="margin-top:12px">Your recent dailies</h3><div id="dailyHist" class="list"></div>
-          <h3 style="margin-top:12px">🌍 Today's online board</h3><div id="dailyOnline" class="list"><p class="muted tiny">Sign in under Challenge a Friend to join the online daily board.</p></div>
-        </div>
+                  </div>
       </div>
     </section>
 
@@ -149,7 +148,7 @@
         <article class="panel mode-card"><span>🧸</span><h3>Classic / Solo</h3><p class="muted">Match every pair before the clock runs out. Fewer moves and more time left means a higher score.</p><button class="primary" data-mode="solo">Play Classic</button></article>
         <article class="panel mode-card"><span>👯</span><h3>Two Player</h3><p class="muted">Take turns on one device. A match keeps your turn, a miss passes it. Most pairs wins.</p><button class="primary" data-mode="duo">Play Two Player</button></article>
         <article class="panel mode-card"><span>💎</span><h3>Treasure Hunt</h3><p class="muted">One secret pair is the treasure. Find it for +25 bonus XP.</p><button class="primary" data-mode="treasure">Start Hunt</button></article>
-        <article class="panel mode-card"><span>⏱</span><h3>Timed Challenge</h3><p class="muted">Only 60 seconds on any difficulty. Time left counts double in your score.</p><button class="primary" data-mode="timed">Start Timed</button></article>
+        <article class="panel mode-card"><span>⏱</span><h3>Timed Challenge</h3><p class="muted">A tighter clock on every difficulty. Time left counts double in your score.</p><button class="primary" data-mode="timed">Start Timed</button></article>
       </div>
     </section>
 
@@ -172,29 +171,11 @@
       </div>
       <section class="panel">
         <h3>📜 Challenge history</h3>
-        <div id="chHistory" class="list"></div>
-        <p class="tiny">Challenges are link-based. Scores are not synced online: your friend's score is the one stored in the link. Live multiplayer would need a backend (see notes in script.js).</p>
+        <div id="chHistory" class="list"></div><div class="actions left"><button id="clearCh" class="soft danger">Clear all history</button></div>
+        <p class="tiny">Play the same board from a link, then your friend sends a result link back. Automatic syncing would need a backend.</p>
       </section>
     
-      <section class="panel" id="social">
-        <h3>👥 Friends &amp; Leagues</h3>
-        <div id="onlineOff"><p class="muted">Online features (accounts, friend codes, leagues, online leaderboards, cloud save) need a free Supabase project. They are <b>not connected yet</b>: create one (free), run the SQL schema, then paste your project URL and anon key at the very top of <code>script.js</code>, and this panel switches on. Everything else works offline.</p></div>
-        <div id="onlineOn" class="hidden">
-          <div id="authBox"><div class="auth"><input id="authEmail" type="email" placeholder="Email" autocomplete="email"><input id="authPass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password"></div>
-            <div class="actions left"><button id="signInBtn" class="primary">Sign in</button><button id="signUpBtn" class="soft">Create account</button></div></div>
-          <p class="tiny" id="authMsg"></p>
-          <div id="acct" class="hidden">
-            <div class="row"><span>Your friend code<br><small>Share it so friends can add you</small></span><b id="myCode" style="font-size:18px;letter-spacing:1px">—</b></div>
-            <div class="actions left"><button id="copyCode" class="soft">Copy code</button><button id="signOutBtn" class="soft">Sign out</button></div>
-            <div id="conflictBox" class="row hidden"><span><b>Cloud progress found</b><br><small id="conflictText"></small></span><span class="actions"><button id="cloudUse" class="primary">Use cloud</button><button id="cloudKeep" class="soft">Keep this device</button></span></div>
-            <div class="auth" style="margin-top:12px"><input id="friendCode" placeholder="Friend's code, e.g. MC-AB12CD"><button id="addFriendBtn" class="primary">➕ Add friend</button></div>
-            <h3 id="leagueTitle" style="margin-top:12px">League</h3><div id="leagueBox" class="list"></div>
-            <h3 style="margin-top:12px">Friends this week</h3><div id="friendsRank" class="list"></div>
-            <h3 style="margin-top:12px">⚔️ My challenges</h3><div id="myChallenges" class="list"></div>
-          </div>
-        </div>
-      </section>
-    </section>
+          </section>
 
     <!-- 5 ACHIEVEMENTS -->
     <section class="view hidden" id="achievements">
@@ -227,20 +208,16 @@
 
     <!-- 7 LEADERBOARD -->
     <section class="view hidden" id="leaderboard">
-      <div class="tabs"><button class="tab active" data-lbt="lbLocal">🏠 Local</button><button class="tab" data-lbt="lbOnlineWrap">🌍 Online</button></div>
       <div id="lbLocal">
       <div class="panel">
         <div class="panel-title"><h3>🏅 Local leaderboard</h3>
-          <select id="lbFilter" class="slim"><option value="all">All time</option><option value="recent">Recent games</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
+          <select id="lbFilter" class="slim"><option value="all">All time</option><option value="recent">Recent games</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select>
         </div>
         <p class="tiny">Local rankings: saved in this browser only, not shared online.</p>
         <div id="lbSummary" class="lb-summary"></div>
         <div id="lbList" class="list"></div>
       </div>
     </div>
-      <div id="lbOnlineWrap" class="hidden"><div class="panel">
-        <div class="panel-title"><h3>🌍 Online leaderboard</h3><select id="lbOnFilter" class="slim"><option value="week">This week (XP)</option><option value="all">All time (XP)</option><option value="friends">Friends</option><option value="daily">Today's daily</option></select></div>
-        <p class="tiny" id="lbOnNote">Sign in under Challenge a Friend to see the online board.</p><div id="lbOnline" class="list"></div></div></div>
     </section>
 
     <!-- 8 SETTINGS -->
@@ -257,7 +234,7 @@
           <div class="switch-row"><span>Sound</span><button id="soundToggle" class="soft">Off</button></div>
         </section>
         <section class="panel"><h3>🎮 Game preferences</h3>
-          <label>Default difficulty<select id="defDiff"><option value="easy">Easy · 8 pairs</option><option value="medium">Medium · 10 pairs</option><option value="hard">Hard · 12 pairs</option></select></label>
+          <label>Default difficulty<select id="defDiff"><option value="easy">Easy · 6 pairs</option><option value="medium">Medium · 10 pairs</option><option value="hard">Hard · 12 pairs</option><option value="expert">Expert · 16 pairs</option></select></label>
           <label>Default card theme<select id="defCards"><option value="animals">Cute animals</option><option value="food">Yummy treats</option><option value="space">Space buddies</option><option value="nature">Nature magic</option></select></label>
         </section>
         <section class="panel"><h3>💾 Data</h3>
