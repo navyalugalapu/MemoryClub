@@ -259,11 +259,20 @@ button.primary:not(:disabled):active,button.soft:not(:disabled):active,.icon-btn
 .skill span{display:flex;justify-content:space-between}
 .skill div{height:8px;background:var(--panel-soft);border-radius:8px;overflow:hidden}
 .skill i{display:block;height:100%;background:var(--accent);border-radius:8px}
-.auth{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
 .share-pre{white-space:pre-wrap;word-break:break-all;text-align:left;font:12px/1.5 'Nunito',sans-serif;background:var(--panel-soft);border-radius:12px;padding:10px;margin:8px 0}
 .win-box{max-height:92vh;overflow:auto}
 .setup label{display:grid;gap:6px;text-align:left;font-size:12px;font-weight:800;color:var(--muted);margin:10px 0}
 .setup .step h2{margin:8px 0}
 .actions.left{justify-content:flex-start}
 .tabs .tab{min-width:0}
-@media(max-width:700px){.week-chart{height:110px}.auth{grid-template-columns:1fr}}
+@media(max-width:700px){.week-chart{height:110px}}
+
+/* ===== polish + difficulty grid ===== */
+.board{grid-template-columns:repeat(var(--c,4),minmax(0,1fr))}
+.panel{box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.06)}
+.panel h2,.panel h3,.welcome h1{letter-spacing:-.01em;line-height:1.25}
+button.primary{box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.memory-card{box-shadow:inset 0 -4px 0 rgba(0,0,0,.2)}
+.row button{min-height:32px;padding:4px 10px;margin-left:6px}
+:is(button,a,input,select):focus-visible{outline:2px solid var(--accent-dark);outline-offset:2px}
+@media(max-width:600px){.board{grid-template-columns:repeat(var(--m,4),minmax(0,1fr))}.board[data-n="16"] .memory-card{aspect-ratio:1.15/1}}
