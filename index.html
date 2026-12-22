@@ -6,6 +6,7 @@
 <title>Memory Club 🧸</title>
 <meta name="claude:search" content="Memory Club is a cute dark-themed memory gaming dashboard with Memory Match, ten mini games, game modes, friend challenge links, achievements, statistics, a local leaderboard and settings. Progress is saved in the browser. Sparkle cursor effects and six colour themes.">
 <link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#2b1f1a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 </head>
 <body data-theme="cocoa">
 <div class="app">
@@ -49,6 +50,7 @@
         <article class="tile">🔥<div><small>STREAK</small><b id="streak">0 days</b></div></article>
         <article class="tile">🏅<div><small>BEST SCORE</small><b id="best">—</b></div></article>
         <article class="tile">🎲<div><small>GAMES</small><b id="gamesT">0</b></div></article>
+        <article class="tile">🪙<div><small>COINS</small><b id="coinsT">0</b></div></article>
       </div>
       <div class="two">
         <section class="panel">
@@ -64,6 +66,7 @@
       </div>
       <div class="quick">
         <a class="dash-card" href="#play"><span>🎮</span><b>Play Games</b></a>
+        <a class="dash-card" href="#play" id="homeDaily"><span>📅</span><b>Daily Challenge</b></a>
         <a class="dash-card" href="#modes"><span>🧩</span><b>Game Modes</b></a>
         <a class="dash-card" href="#friend"><span>💌</span><b>Challenge</b></a>
         <a class="dash-card" href="#achievements"><span>🏆</span><b>Achievements</b></a>
@@ -79,6 +82,7 @@
         <div class="tabs">
           <button class="tab active" data-tab="mmPane">🧠 Memory Match</button>
           <button class="tab" data-tab="miniPane">🎯 Mini Games</button>
+          <button class="tab" data-tab="dailyPane">📅 Daily</button>
         </div>
 
         <div id="mmPane">
@@ -110,6 +114,7 @@
         </div>
 
         <div id="miniPane" class="hidden">
+          <label class="mini-diff">Mini-game level <select id="miniDiff" class="slim"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
           <div id="miniGrid" class="game-cards">
             <button class="game-card blue" data-mini="number"><span class="game-icon">🔢</span><b>Number Memory</b><small>Remember the number</small></button>
             <button class="game-card pink" data-mini="color"><span class="game-icon">🌈</span><b>Color Genius</b><small>Repeat the pattern</small></button>
@@ -124,6 +129,15 @@
           </div>
           <button id="miniBack" class="soft hidden">← All mini games</button>
           <div class="mini-stage hidden" id="miniStage" aria-live="polite"></div>
+        </div>
+
+        <div id="dailyPane" class="hidden">
+          <div class="panel-title"><div><small class="eyebrow">SAME PUZZLE FOR EVERYONE</small><h2>📅 Daily Challenge</h2></div><span class="pill" id="dailyNum">#1</span></div>
+          <p class="muted" id="dailyInfo"></p>
+          <div class="actions left"><button id="dailyPlay" class="primary">▶ Play today's challenge</button><button id="dailyShare" class="soft" disabled>📤 Share result</button></div>
+          <p class="tiny" id="dailyStatus"></p>
+          <h3 style="margin-top:12px">Your recent dailies</h3><div id="dailyHist" class="list"></div>
+          <h3 style="margin-top:12px">🌍 Today's online board</h3><div id="dailyOnline" class="list"><p class="muted tiny">Sign in under Challenge a Friend to join the online daily board.</p></div>
         </div>
       </div>
     </section>
@@ -161,6 +175,25 @@
         <div id="chHistory" class="list"></div>
         <p class="tiny">Challenges are link-based. Scores are not synced online: your friend's score is the one stored in the link. Live multiplayer would need a backend (see notes in script.js).</p>
       </section>
+    
+      <section class="panel" id="social">
+        <h3>👥 Friends &amp; Leagues</h3>
+        <div id="onlineOff"><p class="muted">Online features (accounts, friend codes, leagues, online leaderboards, cloud save) need a free Supabase project. They are <b>not connected yet</b>: create one (free), run the SQL schema, then paste your project URL and anon key at the very top of <code>script.js</code>, and this panel switches on. Everything else works offline.</p></div>
+        <div id="onlineOn" class="hidden">
+          <div id="authBox"><div class="auth"><input id="authEmail" type="email" placeholder="Email" autocomplete="email"><input id="authPass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password"></div>
+            <div class="actions left"><button id="signInBtn" class="primary">Sign in</button><button id="signUpBtn" class="soft">Create account</button></div></div>
+          <p class="tiny" id="authMsg"></p>
+          <div id="acct" class="hidden">
+            <div class="row"><span>Your friend code<br><small>Share it so friends can add you</small></span><b id="myCode" style="font-size:18px;letter-spacing:1px">—</b></div>
+            <div class="actions left"><button id="copyCode" class="soft">Copy code</button><button id="signOutBtn" class="soft">Sign out</button></div>
+            <div id="conflictBox" class="row hidden"><span><b>Cloud progress found</b><br><small id="conflictText"></small></span><span class="actions"><button id="cloudUse" class="primary">Use cloud</button><button id="cloudKeep" class="soft">Keep this device</button></span></div>
+            <div class="auth" style="margin-top:12px"><input id="friendCode" placeholder="Friend's code, e.g. MC-AB12CD"><button id="addFriendBtn" class="primary">➕ Add friend</button></div>
+            <h3 id="leagueTitle" style="margin-top:12px">League</h3><div id="leagueBox" class="list"></div>
+            <h3 style="margin-top:12px">Friends this week</h3><div id="friendsRank" class="list"></div>
+            <h3 style="margin-top:12px">⚔️ My challenges</h3><div id="myChallenges" class="list"></div>
+          </div>
+        </div>
+      </section>
     </section>
 
     <!-- 5 ACHIEVEMENTS -->
@@ -173,15 +206,29 @@
 
     <!-- 6 STATS -->
     <section class="view hidden" id="stats">
+      <div class="tabs"><button class="tab active" data-st="statsOverview">📊 Overview</button><button class="tab" data-st="statsInsights">📈 Insights</button></div>
+      <div id="statsOverview">
       <div class="panel"><h3>📊 My statistics</h3><div id="statTiles" class="stats-grid"></div></div>
       <div class="two">
         <section class="panel"><h3>Recent performance</h3><div id="performanceBars" class="performance-bars"></div><p class="tiny">Last 10 Memory Match scores.</p></section>
         <section class="panel"><h3>Recent game history</h3><div id="statHistory" class="list"></div></section>
       </div>
+    </div>
+      <div id="statsInsights" class="hidden">
+        <div class="two">
+          <section class="panel"><h3>📈 This week</h3><div id="weekChart" class="week-chart"></div><p class="muted tiny" id="weekSummary"></p></section>
+          <section class="panel"><h3>🧠 Skill levels</h3><div id="skills" class="skills"></div><p class="tiny">Estimated from your recent scores in each game.</p></section>
+        </div>
+        <div class="two" style="margin-top:14px">
+          <section class="panel"><h3>⭐ Best &amp; weakest</h3><div id="bestWorst" class="list"></div></section>
+          <section class="panel"><h3>🏆 Personal records</h3><div id="personalRecs" class="list"></div></section>
+        </div></div>
     </section>
 
     <!-- 7 LEADERBOARD -->
     <section class="view hidden" id="leaderboard">
+      <div class="tabs"><button class="tab active" data-lbt="lbLocal">🏠 Local</button><button class="tab" data-lbt="lbOnlineWrap">🌍 Online</button></div>
+      <div id="lbLocal">
       <div class="panel">
         <div class="panel-title"><h3>🏅 Local leaderboard</h3>
           <select id="lbFilter" class="slim"><option value="all">All time</option><option value="recent">Recent games</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
@@ -190,6 +237,10 @@
         <div id="lbSummary" class="lb-summary"></div>
         <div id="lbList" class="list"></div>
       </div>
+    </div>
+      <div id="lbOnlineWrap" class="hidden"><div class="panel">
+        <div class="panel-title"><h3>🌍 Online leaderboard</h3><select id="lbOnFilter" class="slim"><option value="week">This week (XP)</option><option value="all">All time (XP)</option><option value="friends">Friends</option><option value="daily">Today's daily</option></select></div>
+        <p class="tiny" id="lbOnNote">Sign in under Challenge a Friend to see the online board.</p><div id="lbOnline" class="list"></div></div></div>
     </section>
 
     <!-- 8 SETTINGS -->
@@ -201,7 +252,7 @@
           <p class="tiny" id="profileInfo"></p>
         </section>
         <section class="panel"><h3>🎨 Appearance</h3>
-          <label>Theme<select id="appTheme"><option value="cocoa">Cocoa Brown 🤎</option><option value="caramel">Caramel Latte 🍯</option><option value="midnight">Midnight Berry 🌙</option><option value="galaxy">Galaxy Purple 🔮</option><option value="forest">Dark Forest 🌲</option><option value="rose">Dark Rose 🌹</option></select></label>
+          <label>Theme<select id="appTheme"><option value="cocoa">Cocoa Brown 🤎</option><option value="caramel">Caramel Latte 🍯</option><option value="midnight">Midnight Berry 🌙</option><option value="galaxy">Galaxy Purple 🔮</option><option value="forest">Dark Forest 🌲</option><option value="rose">Dark Rose 🌹</option><option value="cbsky">Colorblind-safe · Sky 🔵</option><option value="cbcontrast">High contrast · Gold ⚫</option></select></label>
           <div class="switch-row"><span>Sparkles &amp; animations</span><button id="fxToggle" class="soft">On</button></div>
           <div class="switch-row"><span>Sound</span><button id="soundToggle" class="soft">Off</button></div>
         </section>
@@ -212,6 +263,15 @@
         <section class="panel"><h3>💾 Data</h3>
           <p class="tiny">Progress saves automatically in this browser.</p>
           <div class="stack"><button id="restoreBtn" class="soft">↺ Restore saved game</button><button id="clearBtn" class="soft">Clear game history</button><button id="resetBtn" class="soft danger">Reset all progress</button></div>
+        </section>
+      
+        <section class="panel" id="access"><h3>♿ Access &amp; app</h3>
+          <label>Text size<select id="textSize"><option value="0">Normal</option><option value="1">Large</option><option value="2">Extra large</option></select></label>
+          <div class="switch-row"><span>📳 Haptic feedback</span><button id="hapticsToggle" class="soft">On</button></div>
+          <div class="switch-row"><span>🔔 Daily reminder</span><button id="remindToggle" class="soft">Off</button></div>
+          <label>Reminder time<input id="remindTime" type="time" value="19:00"></label>
+          <p class="tiny" id="remindNote">Reminders show while Memory Club is open or installed on your phone.</p>
+          <div class="switch-row"><span id="installNote">📲 Install as an app</span><button id="installBtn" class="soft hidden">Install</button></div>
         </section>
       </div>
     </section>
@@ -226,9 +286,17 @@
     <h2 id="winTitle">Brilliant matching!</h2>
     <p id="winSummary"></p>
     <div id="winRewards" class="win-rewards"></div>
+    <div id="winExtra"></div>
     <div class="actions"><button id="againBtn" class="primary">Play again ✨</button><button id="closeWin" class="soft">Close</button></div>
   </div>
 </div>
+<div id="setupModal" class="overlay hidden"><div class="win-box setup">
+    <small class="eyebrow">WELCOME · STEP <span id="stepNo">1</span> OF 3</small>
+    <div class="step" data-s="1"><h2>Who's playing?</h2><label>Your name<input id="setName" maxlength="16" placeholder="Player"></label><label>Avatar<select id="setAvatar"><option>🐰</option><option>🐻</option><option>🐸</option><option>🦊</option><option>🐼</option><option>🐱</option><option>🦄</option><option>🐧</option></select></label></div>
+    <div class="step hidden" data-s="2"><h2>Make it yours</h2><label>Theme<select id="setTheme"></select></label><label>Text size<select id="setText"><option value="0">Normal</option><option value="1">Large</option><option value="2">Extra large</option></select></label></div>
+    <div class="step hidden" data-s="3"><h2>Almost done</h2><div class="switch-row"><span>🔊 Sound</span><button id="setSound" class="soft">Off</button></div><div class="switch-row"><span>📳 Haptics</span><button id="setHaptics" class="soft">On</button></div><div class="switch-row"><span>🔔 Daily reminder (7 pm)</span><button id="setRemind" class="soft">Off</button></div></div>
+    <div class="actions"><button id="stepBack" class="soft hidden">Back</button><button id="stepNext" class="primary">Next</button></div></div></div>
 <script src="script.js"></script>
+
 </body>
 </html>
