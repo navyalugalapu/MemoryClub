@@ -1,17 +1,15 @@
-/* ===== ONLINE SETUP (optional): paste your Supabase values here to switch on accounts, friends, leagues & online leaderboards ===== */
-window.MC_CONFIG = window.MC_CONFIG || { SUPABASE_URL: "", SUPABASE_ANON_KEY: "" };
-
 const $ = id => document.getElementById(id);
 
 /* ================= DATA ================= */
 const sets = {
-    animals: ["🐻", "🐸", "🦊", "🐼", "🐵", "🐰", "🐱", "🐧", "🦁", "🐨", "🐯", "🐹"],
-    food: ["🍓", "🍕", "🍩", "🍉", "🍪", "🍒", "🧁", "🍦", "🍇", "🍔", "🍋", "🍭"],
-    space: ["🚀", "🪐", "👽", "🌙", "⭐", "☄️", "🛸", "🌎", "🌟", "🌌", "👾", "🛰️"],
-    nature: ["🌸", "🌻", "🍀", "🌈", "🍄", "🌵", "🌷", "🦋", "🌼", "🌴", "🍁", "🌺"]
+    animals: ["🐻", "🐸", "🦊", "🐼", "🐵", "🐰", "🐱", "🐧", "🦁", "🐨", "🐯", "🐹","🐮","🐷","🐙","🦉"],
+    food: ["🍓", "🍕", "🍩", "🍉", "🍪", "🍒", "🧁", "🍦", "🍇", "🍔", "🍋", "🍭","🍑","🥝","🍍","🥨"],
+    space: ["🚀", "🪐", "👽", "🌙", "⭐", "☄️", "🛸", "🌎", "🌟", "🌌", "👾", "🛰️","🔭","🌠","🤖","🌞"],
+    nature: ["🌸", "🌻", "🍀", "🌈", "🍄", "🌵", "🌷", "🦋", "🌼", "🌴", "🍁", "🌺","🌾","🐚","🐝","🍃"]
 };
-const pairCount = { easy: 8, medium: 10, hard: 12 };
-const timeLimit = { easy: 90, medium: 120, hard: 150 };
+const pairCount = { easy: 6, medium: 10, hard: 12, expert: 16 };
+const HINTS = { easy: 3, medium: 2, hard: 1, expert: 1 }, BOOSTS = { easy: 2, medium: 1, hard: 1, expert: 1 }, FLIP = { easy: 1100, medium: 850, hard: 650, expert: 500 };
+const timeLimit = { easy: 120, medium: 90, hard: 60, expert: 45 };
 const THEMES = ["cocoa", "caramel", "midnight", "galaxy", "forest", "rose", "cbsky", "cbcontrast"];
 const MODES = ["solo", "duo", "treasure", "timed"];
 const VIEWS = ["home", "play", "modes", "friend", "achievements", "stats", "leaderboard", "preferences"];
@@ -41,7 +39,7 @@ if (!data.miniBest || typeof data.miniBest !== "object") data.miniBest = {};
 if (!data.daily || typeof data.daily !== "object") data.daily = {};
 if (!Array.isArray(data.log)) data.log = [];
 data.coins = +data.coins || 0; data.freezes = data.freezes ?? 1; data.bestStreak = Math.max(data.bestStreak || 0, data.streak || 0);
-data.mdiff = ["easy", "medium", "hard"].includes(data.mdiff) ? data.mdiff : "medium"; data.tsize = [0, 1, 2].includes(data.tsize) ? data.tsize : 0;
+data.mdiff = ["easy", "medium", "hard", "expert"].includes(data.mdiff) ? data.mdiff : "medium"; data.tsize = [0, 1, 2].includes(data.tsize) ? data.tsize : 0;
 
 /* game state */
 let first = null, second = null, locked = false, paused = false, finished = false, started = false;
@@ -56,14 +54,14 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const lvl = () => Math.floor(data.xp / 100) + 1;
 const format = t => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 const mode = () => $("mode").value;
-const limit = () => mode() === "timed" ? 60 : timeLimit[$("difficulty").value];
+const limit = () => mode() === "timed" ? { easy: 90, medium: 70, hard: 50, expert: 40 }[$("difficulty").value] : timeLimit[$("difficulty").value];
 const utcDay = () => new Date().toISOString().slice(0, 10);
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const mk = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const r32 = () => (Math.random() * 4294967296) >>> 0;
 const rid = () => Math.random().toString(36).slice(2, 8);
-const MDI = () => ({ easy: 0, medium: 1, hard: 2 }[data.mdiff] ?? 1);
-const DM = { easy: 1, medium: 1.5, hard: 2 };
+const MDI = () => ({ easy: 0, medium: 1, hard: 2, expert: 3 }[data.mdiff] ?? 1);
+const DM = { easy: 1, medium: 1.5, hard: 2, expert: 3 };
 const flame = n => n >= 100 ? "👑🔥" : n >= 30 ? "🔥🔥🔥" : n >= 7 ? "🔥🔥" : "🔥";
 let RNG = null, curSeed = 0, moveLog = [];
 function addCoins(n) { data.coins += n; }
@@ -168,7 +166,8 @@ function showTurn() {
         : `${data.avatar} ${data.name}'s turn`;
 }
 function layout(n) {
-    $("board").style.gridTemplateColumns = `repeat(${n === 12 ? 6 : n === 10 ? 5 : 4},minmax(0,1fr))`;
+    const b = $("board"); b.dataset.n = n;
+    b.style.setProperty("--c", { 6: 4, 10: 5, 12: 6, 16: 8 }[n]); b.style.setProperty("--m", n === 6 ? 3 : 4);
 }
 function cardFor(emoji, i) {
     const c = document.createElement("button");
@@ -181,7 +180,7 @@ function snapshot() {
     return {
         difficulty: $("difficulty").value, mode: mode(), cardTheme: $("cardTheme").value,
         deck: [...document.querySelectorAll(".memory-card")].map(c => ({ emoji: c.dataset.emoji, matched: c.classList.contains("matched") })),
-        seconds, left, moves, matched, hints, boosts, combo, peak, turn, scores, started, treasureEmoji, tBonus, seed: curSeed, moveLog
+        seconds, left, moves, matched, hints, boosts, combo, peak, turn, scores, started, treasureEmoji, tBonus, seed: curSeed, moveLog, daily: data.dailyRun
     };
 }
 function saveGame() { if (!finished && $("board").children.length) { data.activeGame = snapshot(); save(); } }
@@ -190,7 +189,7 @@ function newGame(seed) {
     curSeed = typeof seed === "number" ? seed >>> 0 : r32(); RNG = mk(curSeed); moveLog = []; data.dailyRun = "";
     clearInterval(timer);
     first = second = null; locked = paused = finished = started = false;
-    moves = matched = seconds = combo = peak = tBonus = 0; turn = 1; scores = [0, 0]; hints = 3; boosts = 1;
+    moves = matched = seconds = combo = peak = tBonus = 0; turn = 1; scores = [0, 0]; hints = HINTS[$("difficulty").value]; boosts = BOOSTS[$("difficulty").value];
     left = limit();
     $("hints").textContent = hints; $("boosts").textContent = boosts;
     $("timer").textContent = "⏳ " + format(left); $("moves").textContent = "0 moves";
@@ -209,7 +208,7 @@ function newGame(seed) {
 }
 
 function restoreGame(s) {
-    if (!s || !Array.isArray(s.deck) || !s.deck.length) return false;
+    if (!s || !Array.isArray(s.deck) || !s.deck.length || s.deck.length !== 2 * pairCount[s.difficulty || "easy"]) return false;
     clearInterval(timer);
     $("difficulty").value = s.difficulty || "easy"; $("mode").value = MODES.includes(s.mode) ? s.mode : "solo"; $("cardTheme").value = s.cardTheme || "animals";
     first = second = null; locked = paused = finished = started = false;
@@ -226,6 +225,7 @@ function restoreGame(s) {
     $("timer").textContent = "⏳ " + format(Math.max(0, left)); $("moves").textContent = moves + " moves";
     $("progress").style.width = matched / n * 100 + "%";
     $("message").textContent = "Your saved game is back. Keep going! 💗";
+    data.dailyRun = s.daily || "";
     $("treasureNote").classList.toggle("hidden", mode() !== "treasure");
     $("pauseBtn").textContent = "⏸ Pause"; showTurn();
     if (s.started) startTimer();
@@ -278,7 +278,7 @@ function check() {
             first = second = null; locked = false;
             if (mode() === "duo") turn = turn === 1 ? 2 : 1;
             showTurn(); saveGame();
-        }, 850);
+        }, FLIP[$("difficulty").value]);
     }
 }
 
@@ -286,7 +286,7 @@ function end(won) {
     if (finished) return;
     finished = true; clearInterval(timer);
     const diff = $("difficulty").value, md = mode(), n = pairCount[diff];
-    const score = won ? Math.max(0, n * 100 + Math.max(0, left) * (md === "timed" ? 6 : 3) - moves * 5) : matched * 20;
+    const score = won ? Math.max(0, Math.round((n * 100 + Math.max(0, left) * (md === "timed" ? 6 : 3) - moves * 5) * DM[diff])) : Math.round(matched * 20 * DM[diff]);
     const acc = moves ? Math.min(1, n / moves) : 1, spd = Math.max(0, left) / limit(), dm = DM[diff], baseXp = won ? 30 + n * 5 : matched * 2;
     let xp = won ? baseXp + Math.round(baseXp * (dm - 1)) + (acc >= .8 ? 10 : 0) + (spd >= .5 ? 10 : 0) : baseXp;
     let coins = won ? Math.round((10 + n) * dm) + (acc >= .8 ? 5 : 0) + (spd >= .5 ? 5 : 0) : matched;
@@ -308,14 +308,13 @@ function end(won) {
 
     let title = won ? "Brilliant matching!" : "Time's up! ⏰", extra = "";
     if (md === "duo" && won) title = scores[0] === scores[1] ? "It's a tie! 🤝" : `Player ${scores[0] > scores[1] ? 1 : 2} wins! 🎉`;
-    const chalUsed = chal;
-    if (chal) {
-        const r = score > chal.s ? "win" : score < chal.s ? "lose" : "tie";
-        data.challenges.unshift({ by: chal.by, theirs: chal.s, mine: score, result: r, d: chal.d, t: chal.t, date: Date.now() });
-        data.challenges = data.challenges.slice(0, 15);
-        extra = r === "win" ? ` 💌 You beat ${chal.by}'s ${chal.s}!` : r === "tie" ? ` 💌 Tied with ${chal.by}!` : ` 💌 ${chal.by} wins with ${chal.s}.`;
-        chal = null;
-    }
+    if (chal && curSeed === chal.seed && diff === chal.d && $("cardTheme").value === chal.t && md === chal.m) {
+        const r = !chal.s ? "sent" : !won ? "lose" : outcome(score, chal.s);
+        addChal({ cid: chal.id || String(chal.seed), me: data.name, by: chal.by, d: diff, t: chal.t, theirs: chal.s, mine: score, result: r });
+        extra = ` 💌 ${chal.by}: ${chal.s || "no score yet"}. You: ${score}.`;
+        data.reply = location.href.split(/[?#]/)[0] + "?r=" + enc([chal.id, diff, chal.t, data.name, score, chal.by, chal.s]);
+        chal = data.pending = null;
+    } else data.reply = "";
     const res = { seed: curSeed, d: diff, t: $("cardTheme").value, m: md, won, score, moves, time: seconds, acc: Math.round(acc * 100), xp: xp + tBonus, coins, grid: moveLog.join(""), daily: newDaily };
     if (newDaily) data.daily[dayK] = { score, moves, time: seconds, grid: res.grid, acc: res.acc };
     data.lastRes = res; data.dailyRun = "";
@@ -327,7 +326,8 @@ function end(won) {
     $("winRewards").textContent = `✨ +${xp + tBonus} XP · 🪙 +${coins}${daily}${newDaily ? " · 📅 Daily +40 XP +30 🪙" : ""}`;
     $("winModal").classList.remove("hidden");
     tone(880, .2); checkAch(); render();
-    if (window.MCX) MCX.end(res, chalUsed);
+    renderChal();
+    if (window.MCX) MCX.end(res);
 }
 
 function togglePause() {
@@ -367,7 +367,7 @@ function selectTab(id) {
 /* ================= CHALLENGES ================= */
 /* A challenge link holds: difficulty, cards, mode, creator, creator score, id, board SEED, moves, time.
    The seed makes everyone play the exact same card layout, on any device. Without a backend the
-   friend's result isn't sent back automatically; with Supabase (online.js) results are stored. */
+   friend's result isn't sent back automatically; the friend sends a result link back. */
 const enc = a => btoa(unescape(encodeURIComponent(JSON.stringify(a)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const dec = c => JSON.parse(decodeURIComponent(escape(atob(c.replace(/-/g, "+").replace(/_/g, "/")))));
 function parseChallenge(txt) {
@@ -386,6 +386,7 @@ function parseChallenge(txt) {
 }
 function validChal(c) {
     if (!pairCount[c.d] || !sets[c.t]) return null;
+    c.seed = c.seed || hash([c.d, c.t, c.by, c.s].join());
     return { d: c.d, t: c.t, m: ["solo", "treasure", "timed"].includes(c.m) ? c.m : "solo", by: String(c.by || "A friend").slice(0, 16),
         s: Math.max(0, +c.s || 0), id: String(c.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 12), seed: (+c.seed || 0) >>> 0, mv: +c.mv || 0, tm: +c.tm || 0 };
 }
@@ -398,17 +399,31 @@ function makeLink() {
     const r = data.lastRes && data.lastRes.seed === curSeed ? data.lastRes : null;
     const o = { d: $("difficulty").value, t: $("cardTheme").value, m: mode() === "duo" ? "solo" : mode(), by: data.name, s: r ? r.score : 0, id: rid(), seed: curSeed, mv: r ? r.moves : 0, tm: r ? r.time : 0 };
     const { code, url } = chalLink(o);
+    data.made = [...(data.made || []), o.id].slice(-50); save();
     $("chCode").textContent = code; $("chLink").textContent = url + (r ? "" : "  (no score yet — your friend will play this exact board first-come)");
     $("copyChallenge").disabled = false; $("copyChallenge").dataset.url = url;
-    if (window.MCOnline) MCOnline.challenge(o);
 }
 function copyLink() {
     const url = $("copyChallenge").dataset.url, ok = () => say("Link copied! 💌");
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, () => say("Copy failed. Select the link manually."));
     else { const t = document.createElement("textarea"); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok(); } catch (e) { } t.remove(); }
 }
+const outcome = (a, b) => a > b ? "win" : a < b ? "lose" : "tie";
+function addChal(e) {
+    if (data.challenges.some(x => x.cid === e.cid && x.me === e.me && x.by === e.by)) return false;
+    data.challenges.unshift({ ...e, date: Date.now() }); data.challenges = data.challenges.slice(0, 50); save(); return true;
+}
+function takeResult(txt) {
+    try {
+        const [id, d, t, by, s, me, mine] = dec(new URLSearchParams(txt.slice(txt.indexOf("?"))).get("r"));
+        if (!(data.made || []).includes(id)) { say("Open this in the browser that created the challenge"); return true; }
+        const ok = addChal({ cid: id, me: String(me), by: String(by).slice(0, 16), d: pairCount[d] ? d : "easy", t: sets[t] ? t : "animals", mine: +mine || 0, theirs: +s || 0, result: +mine ? outcome(+mine, +s) : "sent" });
+        render(); say(ok ? "Friend's result saved 📜" : "That result is already saved");
+    } catch (e) { say("That result link isn't valid 🤔"); }
+    return true;
+}
 function setChal(c, startNow) {
-    chal = c;
+    chal = data.pending = c; save();
     if (startNow) playMode(c.m, { d: c.d, t: c.t, seed: c.seed || undefined });
     renderChal();
 }
@@ -429,7 +444,7 @@ const onEnter = (el, fn) => el.addEventListener("keydown", e => { if (e.key === 
 
 function miniDone(k, score, detail = "", pts = score) {
     clearMini();
-    const name = minis[k][0]; pts = Math.round(pts * [1, 1.5, 2][MDI()]);
+    const name = minis[k][0]; pts = Math.round(pts * [1, 1.5, 2, 3][MDI()]);
     const xp = 5 + pts * 2, coins = 2 + Math.floor(pts / 2);
     addXp(xp); addCoins(coins); played();
     data.log.push({ g: k, s: score, xp, c: coins, d: data.mdiff, t: Date.now() }); data.log = data.log.slice(-300);
@@ -460,7 +475,7 @@ function gColor() {
     const show = () => {
         stage(`<small>Round ${seq.length}</small><div class="pads">${cols.map((c, i) => `<button class="pad" data-i="${i}" style="background:${c}" disabled></button>`).join("")}</div><small id="ms">Watch… 👀</small>`);
         const pads = [...$("miniStage").querySelectorAll(".pad")];
-        seq.forEach((s, k) => later(() => { pads[s].classList.add("lit"); tone(300 + s * 120); later(() => pads[s].classList.remove("lit"), 350); }, 600 + k * [800, 650, 500][MDI()]));
+        seq.forEach((s, k) => later(() => { pads[s].classList.add("lit"); tone(300 + s * 120); later(() => pads[s].classList.remove("lit"), 350); }, 600 + k * [800, 650, 500, 380][MDI()]));
         later(() => {
             $("ms").textContent = "Your turn! ✨";
             pads.forEach(p => {
@@ -471,12 +486,12 @@ function gColor() {
                     pos++; if (pos === seq.length) later(next, 500);
                 };
             });
-        }, 600 + seq.length * [800, 650, 500][MDI()]);
+        }, 600 + seq.length * [800, 650, 500, 380][MDI()]);
     };
     next();
 }
 function gTap() {
-    let n = 0, t = [12, 10, 8][MDI()], on = false;
+    let n = 0, t = [12, 10, 8, 6][MDI()], on = false;
     stage(`<b id="tt">⏱ ${t}s</b><button class="primary bigbtn" id="tb">TAP!</button><b id="tn">0</b>`);
     $("tb").onclick = () => {
         if (!on) { on = true; every(() => { t--; $("tt").textContent = "⏱ " + t + "s"; if (t <= 0) miniDone("tap", n, `${n} taps`, Math.round(n / 4)); }, 1000); }
@@ -484,10 +499,10 @@ function gTap() {
     };
 }
 function gMath() {
-    let sc = 0, t = [40, 30, 25][MDI()], ans = 0;
+    let sc = 0, t = [40, 30, 25, 20][MDI()], ans = 0;
     stage(`<b id="mtime">⏱ ${t}s · Score 0</b><div class="big" id="mq"></div><input id="mi" inputmode="numeric"><small>Type the answer + Enter</small>`);
     const q = () => {
-        const R = [12, 20, 30][MDI()], a = 1 + Math.floor(Math.random() * R), b = 1 + Math.floor(Math.random() * R), op = ["+", "−", "×"][Math.floor(Math.random() * 3)];
+        const R = [12, 20, 30, 50][MDI()], a = 1 + Math.floor(Math.random() * R), b = 1 + Math.floor(Math.random() * R), op = ["+", "−", "×"][Math.floor(Math.random() * 3)];
         ans = op === "+" ? a + b : op === "−" ? a - b : a * b;
         $("mq").textContent = `${a} ${op} ${b} = ?`; $("mi").value = "";
     };
@@ -498,7 +513,7 @@ function gMath() {
 }
 const words = ["rainbow", "planet", "pillow", "garden", "cookie", "bubble", "pencil", "sunset", "flower", "puzzle", "cherry", "castle", "butterfly", "chocolate", "adventure", "wonderful", "strawberry", "dinosaur", "umbrella", "mountain"];
 function gWord() {
-    let r = 0, sc = 0; const pool = shuffle(words.filter(w => [w.length <= 6, w.length >= 6 && w.length <= 8, w.length >= 7][MDI()]));
+    let r = 0, sc = 0; const pool = shuffle(words.filter(w => [w.length <= 6, w.length >= 6 && w.length <= 8, w.length >= 7, w.length >= 8][MDI()]));
     const round = () => {
         if (r >= 5) return miniDone("word", sc);
         const w = pool[r]; let s = w;
@@ -516,7 +531,7 @@ function gOdd() {
         const [a, b] = pairs[Math.floor(Math.random() * pairs.length)], odd = Math.floor(Math.random() * size * size);
         stage(`<b id="mtime">⏱ ${t}s · Found ${sc}</b><div class="oddgrid" style="grid-template-columns:repeat(${size},42px)">${Array.from({ length: size * size }, (_, i) => `<button class="oddbtn" data-i="${i}">${i === odd ? b : a}</button>`).join("")}</div>`);
         $("miniStage").querySelectorAll(".oddbtn").forEach(btn => btn.onclick = () => {
-            if (+btn.dataset.i === odd) { sc++; size = Math.min(6, 3 + MDI() + Math.floor(sc / 3)); tone(800, .06); } else { t = Math.max(0, t - 2); tone(200, .1); }
+            if (+btn.dataset.i === odd) { sc++; size = Math.min(7, 3 + MDI() + Math.floor(sc / 3)); tone(800, .06); } else { t = Math.max(0, t - 2); tone(200, .1); }
             round();
         });
     };
@@ -532,7 +547,7 @@ function gReact() {
         rb.onclick = () => {
             if (!ready) { clearTimeout(tm); rb.textContent = "Too early! Tap to retry"; rb.onclick = round; return; }
             times.push(performance.now() - t0); r++;
-            if (r >= 3) { const avg = times.reduce((x, y) => x + y) / 3; miniDone("react", Math.max(1, Math.round(([800, 700, 600][MDI()] - avg) / 25)), `${Math.round(avg)} ms average`); }
+            if (r >= 3) { const avg = times.reduce((x, y) => x + y) / 3; miniDone("react", Math.max(1, Math.round(([800, 700, 600, 500][MDI()] - avg) / 25)), `${Math.round(avg)} ms average`); }
             else round();
         };
     };
@@ -548,12 +563,12 @@ function gMissing() {
             const gone = all[Math.floor(Math.random() * n)];
             stage(`<b>Which one is missing?</b><div class="big">${all.filter(e => e !== gone).join(" ")}</div><div class="opts">${shuffle(all).map(e => `<button class="soft" data-e="${e}">${e}</button>`).join("")}</div>`);
             $("miniStage").querySelectorAll("[data-e]").forEach(b => b.onclick = () => { if (b.dataset.e === gone) { sc++; tone(800, .1); } r++; round(); });
-        }, [2600, 2200, 1800][MDI()] + n * 300);
+        }, [2600, 2200, 1800, 1400][MDI()] + n * 300);
     };
     round();
 }
 function gGuess() {
-    const MX = [30, 50, 100][MDI()], n = 1 + Math.floor(Math.random() * MX); let tries = [6, 6, 7][MDI()];
+    const MX = [30, 50, 100, 200][MDI()], n = 1 + Math.floor(Math.random() * MX); let tries = [6, 6, 7, 7][MDI()];
     stage(`<b>I'm thinking of a number from 1 to ${MX}</b><small id="gh">${tries} tries left</small><input id="mi" inputmode="numeric"><button class="primary" id="mg">Guess</button>`);
     const go = () => {
         const v = +$("mi").value; $("mi").value = ""; if (!v) return;
@@ -566,7 +581,7 @@ function gGuess() {
 }
 const typeWords = ["happy", "memory", "sparkle", "rainbow", "cookie", "kitten", "bubble", "smile", "dream", "cloud"];
 function gTyping() {
-    const list = shuffle(typeWords).slice(0, [4, 5, 7][MDI()]); let i = 0; const t0 = performance.now();
+    const list = shuffle(typeWords).slice(0, [4, 5, 7, 9][MDI()]); let i = 0; const t0 = performance.now();
     const round = () => {
         if (i >= list.length) { const s = (performance.now() - t0) / 1000; return miniDone("typing", Math.max(1, Math.round(30 - s)), `${s.toFixed(1)} seconds`); }
         stage(`<small>${i + 1}/${list.length}</small><div class="big">${list[i]}</div><input id="mi" autocomplete="off">`);
@@ -628,7 +643,8 @@ function render() {
     renderLb();
 
     /* friend history */
-    $("chHistory").innerHTML = data.challenges.length ? data.challenges.map(c => row(`vs ${esc(c.by)} · ${c.d}/${c.t}<br><small>You ${c.mine} · Them ${c.theirs}</small>`, c.result === "win" ? "🏆 Won" : c.result === "tie" ? "🤝 Tie" : "Lost")).join("") : '<p class="muted">No finished challenges yet.</p>';
+    const RES = { win: "🏆 Won", lose: "Lost", tie: "🤝 Tie", sent: "📨 Played" };
+    $("chHistory").innerHTML = data.challenges.length ? data.challenges.map((c, i) => `<div class="row"><span>${esc(c.me || data.name)} vs ${esc(c.by)} · ${esc(c.d)}/${esc(c.t)}<br><small>${new Date(c.date).toLocaleDateString()} · You ${+c.mine} · Them ${+c.theirs || "—"}</small></span><span><b>${RES[c.result] || "Lost"}</b><button class="soft" data-del="${i}" aria-label="Delete entry">✕</button></span></div>`).join("") : '<p class="muted">No finished challenges yet.</p>';
 
     /* settings */
     $("appTheme").value = data.theme;
@@ -649,7 +665,7 @@ function renderLb() {
     $("lbSummary").innerHTML = [["YOUR RANK", mineIdx >= 0 ? "#" + (mineIdx + 1) : "—"], ["XP", data.xp], ["LEVEL", lvl()], ["WINS", wins]]
         .map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join("");
     $("lbList").innerHTML = list.length
-        ? list.slice(0, 10).map((l, i) => row(`#${i + 1} ${l.avatar} ${esc(l.name)}<br><small>${esc(l.diff)} · ${esc(l.mode)}${l.lvl ? ` · Lv ${l.lvl} · ${l.xp} XP` : ""}</small>`, l.score, i === mineIdx ? "me" : "")).join("")
+        ? list.slice(0, 10).map((l, i) => row(`#${i + 1} ${l.avatar} ${esc(l.name)}<br><small>${esc(l.diff)} · ${esc(l.mode)}${l.date ? " · " + new Date(l.date).toLocaleDateString() : ""}${l.lvl ? ` · Lv ${l.lvl} · ${l.xp} XP` : ""}</small>`, l.score, i === mineIdx ? "me" : "")).join("")
         : '<p class="muted">No local scores yet. Win a game!</p>';
 }
 
@@ -682,7 +698,11 @@ function init() {
 
     /* friend */
     $("makeChallenge").onclick = makeLink; $("copyChallenge").onclick = copyLink;
-    $("joinBtn").onclick = () => { const c = parseChallenge($("joinInput").value); if (!c) return say("That code or link isn't valid 🤔"); setChal(c, false); say("Challenge loaded 💌"); };
+    $("joinBtn").onclick = () => { const v = $("joinInput").value.trim(); if (/[?&]r=/.test(v)) return takeResult(v);
+        const c = parseChallenge(v); if (!c) return say("That code or link isn't valid 🤔"); setChal(c, false); say("Challenge loaded 💌"); };
+
+    $("chHistory").onclick = e => { const b = e.target.closest("[data-del]"); if (b) { data.challenges.splice(+b.dataset.del, 1); render(); } };
+    confirmBtn("clearCh", "Clear all history", () => { data.challenges = []; render(); say("Challenge history cleared"); });
 
     /* settings */
     $("playerName").value = data.name; $("avatar").value = data.avatar;
@@ -704,14 +724,16 @@ function init() {
 
     /* start state: URL challenge > saved game > defaults */
     $("difficulty").value = data.defDiff; $("cardTheme").value = data.defCards;
-    const q = location.search, c = q ? parseChallenge(q) : null;
+    const q = location.search, isR = /[?&]r=/.test(q), c = q && !isR ? parseChallenge(q) : null;
+    chal = data.pending || null;
     if (c) {
-        $("mode").value = c.m; $("difficulty").value = c.d; $("cardTheme").value = c.t; chal = c; newGame(c.seed || undefined);
+        $("mode").value = c.m; $("difficulty").value = c.d; $("cardTheme").value = c.t; chal = data.pending = c; newGame(c.seed || undefined);
         history.replaceState(null, "", location.pathname + "#play");
         say(`${c.by} challenged you! Beat ${c.s} points 💌`);
     } else if (!(data.activeGame && restoreGame(data.activeGame))) newGame();
     renderChal();
     go(location.hash.slice(1) || "home");
+    if (isR) { takeResult(q); history.replaceState(null, "", location.pathname + "#friend"); go("friend"); }
 }
 init();
 
@@ -797,26 +819,24 @@ init();
     /* ---------- hooks called from script.js ---------- */
     const dailyNo = () => Math.floor((Date.parse(utcDay()) - Date.UTC(2026, 0, 1)) / 864e5) + 1;
     window.MCX = {
-        end(res, used) {
+        end(res) {
             const box = $("winExtra"); box.innerHTML = "";
             if (res.won && res.m !== "duo") {
                 const o = { d: res.d, t: res.t, m: res.m, by: data.name, s: res.score, id: rid(), seed: res.seed, mv: res.moves, tm: res.time };
                 const link = res.seed ? chalLink(o).url : "";
-                if (res.seed && window.MCOnline) MCOnline.challenge(o);
+                if (res.seed) { data.made = [...(data.made || []), o.id].slice(-50); save(); }
                 const text = shareText(res.daily ? `Daily #${dailyNo()}` : "Memory Match", res, link);
                 box.innerHTML = `<pre class="share-pre">${esc(text)}</pre><div class="actions"><button class="soft" data-w="share">📤 Share</button>${link ? '<button class="soft" data-w="link">🔗 Challenge link</button>' : ""}<button class="soft" data-w="again">🔁 Rematch</button></div>`;
                 box.dataset.text = text; box.dataset.url = link;
                 buzz([40, 60, 40]);
             } else box.innerHTML = '<div class="actions"><button class="soft" data-w="again">🔁 Rematch</button></div>';
-            if (window.MCOnline) {
-                if (res.won && res.m !== "duo") MCOnline.score({ game: "match", kind: res.daily ? "daily" : "match", diff: res.d, score: res.score, xp: res.xp, day: res.daily ? utcDay() : null });
-                if (used && used.id) MCOnline.result(used, res.score);
-            }
+            if (data.reply) box.insertAdjacentHTML("beforeend", '<div class="actions"><button class="primary" data-w="reply">📨 Send result back</button></div>');
         },
-        mini(k, score, xp) { buzz(25); if (window.MCOnline) MCOnline.score({ game: k, kind: "mini", diff: data.mdiff, score, xp, day: null }); }
+        mini() { buzz(25); }
     };
     $("winExtra").addEventListener("click", e => {
-        const b = e.target.closest("[data-w]"); if (!b) return; const box = $("winExtra");
+        const b = e.target.closest("[data-w]"); if (!b) return;
+        if (b.dataset.w === "reply") return shareOrCopy("My Memory Club result 🧸\n" + data.reply); const box = $("winExtra");
         if (b.dataset.w === "share") shareOrCopy(box.dataset.text, box.dataset.url);
         else if (b.dataset.w === "link") navigator.clipboard ? navigator.clipboard.writeText(box.dataset.url).then(() => say("Challenge link copied 💌"), () => say("Copy failed")) : say("Copy not supported here");
         else { $("winModal").classList.add("hidden"); newGame(); }
@@ -874,12 +894,8 @@ init();
         $("hapticsToggle").textContent = data.haptics ? "On" : "Off"; $("remindToggle").textContent = data.remind ? "On" : "Off"; $("remindTime").value = data.remindAt;
         applySize(); renderDaily(); renderInsights();
     }
-    const _save = save;
-    save = function () { _save(); if (window.MCOnline) MCOnline.dirty(); };
-
     /* ---------- tabs & prefs ---------- */
     document.querySelectorAll("[data-st]").forEach(b => b.onclick = () => { ["statsOverview", "statsInsights"].forEach(i => $(i).classList.toggle("hidden", i !== b.dataset.st)); document.querySelectorAll("[data-st]").forEach(t => t.classList.toggle("active", t === b)); });
-    document.querySelectorAll("[data-lbt]").forEach(b => b.onclick = () => { ["lbLocal", "lbOnlineWrap"].forEach(i => $(i).classList.toggle("hidden", i !== b.dataset.lbt)); document.querySelectorAll("[data-lbt]").forEach(t => t.classList.toggle("active", t === b)); if (window.MCOnline) MCOnline.refresh(); });
     on("miniDiff", "onchange", e => { data.mdiff = e.target.value; render(); say("Mini-game level: " + DL[data.mdiff]); });
     on("textSize", "onchange", e => { data.tsize = +e.target.value; render(); });
     on("hapticsToggle", "onclick", () => { data.haptics = !data.haptics; render(); buzz(30); });
@@ -925,7 +941,7 @@ init();
             if (s === 2) { data.theme = $("setTheme").value; data.tsize = +$("setText").value; render(); }
             if (s < 3) { s++; paint(); return; }
             if (remind) await setRemind(true);
-            data.setupDone = true; m.classList.add("hidden"); $("playerName").value = data.name; $("avatar").value = data.avatar; newGame(); render(); say(`Welcome, ${data.name}! 🧸`);
+            data.setupDone = true; m.classList.add("hidden"); $("playerName").value = data.name; $("avatar").value = data.avatar; if (!chal) newGame(); render(); say(`Welcome, ${data.name}! 🧸`);
         };
         paint();
     }
@@ -939,125 +955,4 @@ init();
         const f = document.createElement("link"); f.rel = "icon"; f.href = icon; document.head.appendChild(f);
     } catch (e) { }
     render(); setup();
-})();
-
-
-/* Memory Club online layer (Supabase). Inactive until config.js has your URL + anon key. */
-(() => {
-    const cfg = window.MC_CONFIG, ON = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
-    const api = window.MCOnline = { score() { }, challenge() { }, result() { }, dirty() { }, refresh() { }, on: ON };
-    if (!ON) return;
-    $("onlineOff").classList.add("hidden"); $("onlineOn").classList.remove("hidden");
-    let sb = null, me = null, prof = null, ready = false, lastKey = "", pushT = null, cloud = null;
-    const msg = t => { $("authMsg").textContent = t || ""; };
-    const R = (i, p, v, mine) => `<div class="row ${mine ? "me" : ""}"><span>#${i + 1} ${esc(p.avatar || "🐰")} ${esc(p.name || "Player")}</span><b>${v}</b></div>`;
-    const LG = { bronze: "🥉 Bronze", silver: "🥈 Silver", gold: "🥇 Gold" };
-    const code = () => "MC-" + [...Array(6)].map(() => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 31)]).join("");
-    const snap = () => { const d = JSON.parse(JSON.stringify(data)); delete d.activeGame; return d; };
-
-    function boot() {
-        if (window.supabase) return start();
-        const s = document.createElement("script");
-        s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
-        s.onload = start; s.onerror = () => msg("Couldn't load online services (are you offline?)."); document.head.appendChild(s);
-    }
-    async function start() {
-        sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
-        const { data: { session } } = await sb.auth.getSession(); await setUser(session && session.user);
-        sb.auth.onAuthStateChange((_e, s) => setTimeout(() => setUser(s && s.user), 0));
-    }
-    async function setUser(u) {
-        if ((u && me && u.id === me.id) || (!u && !me)) return;
-        me = u || null; ready = false;
-        $("authBox").classList.toggle("hidden", !!me); $("acct").classList.toggle("hidden", !me);
-        if (!me) { prof = null; renderAll(); return; }
-        await ensureProfile(); await reconcile(); renderAll();
-    }
-    async function ensureProfile() {
-        let { data: p } = await sb.from("profiles").select("*").eq("id", me.id).maybeSingle();
-        for (let i = 0; !p && i < 5; i++) {
-            const { error } = await sb.from("profiles").insert({ id: me.id, name: data.name, avatar: data.avatar, friend_code: code() });
-            if (error && !/duplicate|unique/i.test(error.message)) { msg(error.message); return; }
-            ({ data: p } = await sb.from("profiles").select("*").eq("id", me.id).maybeSingle());
-        }
-        prof = p; $("myCode").textContent = p ? p.friend_code : "—";
-    }
-    async function reconcile() {
-        const { data: row } = await sb.from("progress").select("data").eq("user_id", me.id).maybeSingle();
-        cloud = row && row.data;
-        if (cloud && (cloud.xp || 0) > (data.xp || 0)) {
-            $("conflictBox").classList.remove("hidden");
-            $("conflictText").textContent = `Cloud: level ${Math.floor(cloud.xp / 100) + 1}, ${cloud.xp} XP · This device: ${data.xp} XP`;
-            return;
-        }
-        $("conflictBox").classList.add("hidden"); ready = true; await push();
-    }
-    $("cloudUse").onclick = () => { Object.assign(data, cloud); try { localStorage.setItem("memoryClubData", JSON.stringify(data)); } catch (e) { } location.reload(); };
-    $("cloudKeep").onclick = async () => { $("conflictBox").classList.add("hidden"); ready = true; await push(); say("Cloud save replaced with this device ☁️"); };
-    async function push() {
-        if (!me || !ready) return;
-        const level = Math.floor((data.xp || 0) / 100) + 1;
-        await sb.from("progress").upsert({ user_id: me.id, data: snap(), updated_at: new Date().toISOString() });
-        await sb.from("profiles").update({ name: data.name, avatar: data.avatar, streak: data.streak, coins: data.coins, level }).eq("id", me.id);
-        lastKey = key();
-    }
-    const key = () => [data.xp, data.coins, data.streak, data.ach.length, data.name, data.avatar, data.records.length].join("|");
-    api.dirty = () => { if (!me || !ready || key() === lastKey) return; clearTimeout(pushT); pushT = setTimeout(push, 5000); };
-
-    api.score = async r => {
-        if (!me) return;
-        const { error } = await sb.from("scores").insert({ user_id: me.id, game: r.game, kind: r.kind, diff: r.diff, score: r.score, xp: Math.max(0, Math.min(500, r.xp || 0)), day: r.day });
-        if (!error) { await ensureProfile(); renderAll(); }
-    };
-    api.challenge = async o => { if (me) await sb.from("challenges").upsert({ id: o.id, creator: me.id, config: o, creator_score: o.s }); };
-    api.result = async (c, score) => { if (me && c.id) await sb.from("challenge_results").upsert({ challenge_id: c.id, user_id: me.id, score }); };
-    api.refresh = () => renderAll();
-
-    async function renderAll() {
-        if (!sb) return;
-        const f = $("lbOnFilter").value; $("lbOnNote").textContent = me ? "" : "Sign in under Challenge a Friend to see the online board.";
-        if (!me) { $("lbOnline").innerHTML = ""; $("dailyOnline").innerHTML = '<p class="muted tiny">Sign in under Challenge a Friend to join the online daily board.</p>'; return; }
-        const fr = await friendIds(), lists = [];
-        let rows = [];
-        if (f === "daily") rows = await dailyRows(); else rows = await xpRows(f, fr);
-        $("lbOnline").innerHTML = rows.length ? rows.join("") : '<p class="muted tiny">Nothing here yet.</p>';
-        $("dailyOnline").innerHTML = (await dailyRows()).join("") || '<p class="muted tiny">No one has finished today\'s daily yet. Be the first!</p>';
-        $("friendsRank").innerHTML = (await xpRows("friends", fr)).join("") || '<p class="muted tiny">Add a friend with their code to compare.</p>';
-        await renderLeague(); await renderChallenges();
-    }
-    async function friendIds() { const { data: r } = await sb.from("friendships").select("friend_id").eq("user_id", me.id); return (r || []).map(x => x.friend_id); }
-    async function xpRows(f, fr) {
-        let q = sb.from("profiles").select("id,name,avatar,xp,weekly_xp").limit(20);
-        if (f === "friends") q = q.in("id", [me.id, ...fr]);
-        const col = f === "all" ? "xp" : "weekly_xp"; const { data: r } = await q.order(col, { ascending: false });
-        return (r || []).map((p, i) => R(i, p, `${p[col]} XP`, p.id === me.id));
-    }
-    async function dailyRows() {
-        const { data: r } = await sb.from("scores").select("score,user_id,profiles(name,avatar)").eq("kind", "daily").eq("day", utcDay()).order("score", { ascending: false }).limit(20);
-        return (r || []).map((x, i) => R(i, x.profiles || {}, `${x.score} ⭐`, x.user_id === me.id));
-    }
-    async function renderLeague() {
-        if (!prof) return;
-        const { data: p } = await sb.from("profiles").select("league,league_group,weekly_xp").eq("id", me.id).single(); if (!p) return;
-        $("leagueTitle").textContent = `${LG[p.league] || p.league} league · ${p.weekly_xp} XP this week`;
-        const { data: r } = await sb.from("profiles").select("id,name,avatar,weekly_xp").eq("league", p.league).eq("league_group", p.league_group).order("weekly_xp", { ascending: false }).limit(20);
-        $("leagueBox").innerHTML = (r || []).map((x, i) => R(i, x, `${x.weekly_xp} XP`, x.id === me.id)).join("") + '<p class="tiny muted">Top players move up each week, bottom players move down.</p>';
-    }
-    async function renderChallenges() {
-        const { data: r } = await sb.from("challenges").select("id,creator_score,config,challenge_results(score,profiles(name,avatar))").eq("creator", me.id).order("created_at", { ascending: false }).limit(8);
-        $("myChallenges").innerHTML = (r || []).length ? r.map(c => { const res = c.challenge_results || []; return `<div class="row"><span>${esc(c.config.d)} · your ${c.creator_score}<br><small>${res.length ? res.map(x => `${esc((x.profiles || {}).name || "Friend")}: ${x.score}${x.score > c.creator_score ? " 🏆" : ""}`).join(" · ") : "No results yet"}</small></span><b>${res.length}</b></div>`; }).join("") : '<p class="muted tiny">Challenges you create while signed in show up here with friends\' results.</p>';
-    }
-
-    $("signInBtn").onclick = async () => { msg("Signing in…"); const { error } = await sb.auth.signInWithPassword({ email: $("authEmail").value.trim(), password: $("authPass").value }); msg(error ? error.message : ""); };
-    $("signUpBtn").onclick = async () => { msg("Creating account…"); const { data: d, error } = await sb.auth.signUp({ email: $("authEmail").value.trim(), password: $("authPass").value }); msg(error ? error.message : d.session ? "" : "Check your email to confirm, then sign in."); };
-    $("signOutBtn").onclick = async () => { await sb.auth.signOut(); say("Signed out"); };
-    $("copyCode").onclick = () => navigator.clipboard ? navigator.clipboard.writeText($("myCode").textContent).then(() => say("Friend code copied 👥")) : say("Copy not supported");
-    $("addFriendBtn").onclick = async () => {
-        const c = $("friendCode").value.trim().toUpperCase(); if (!c) return;
-        const { data: name, error } = await sb.rpc("add_friend", { code: c });
-        if (error) return say(/self/i.test(error.message) ? "That's your own code 😄" : /not found/i.test(error.message) ? "No player with that code" : "Couldn't add friend");
-        $("friendCode").value = ""; say(`Added ${name}! 🎉`); renderAll();
-    };
-    $("lbOnFilter").onchange = renderAll;
-    boot();
 })();
