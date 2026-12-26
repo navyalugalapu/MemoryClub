@@ -308,13 +308,6 @@ function end(won) {
 
     let title = won ? "Brilliant matching!" : "Time's up! ⏰", extra = "";
     if (md === "duo" && won) title = scores[0] === scores[1] ? "It's a tie! 🤝" : `Player ${scores[0] > scores[1] ? 1 : 2} wins! 🎉`;
-    if (chal && curSeed === chal.seed && diff === chal.d && $("cardTheme").value === chal.t && md === chal.m) {
-        const r = !chal.s ? "sent" : !won ? "lose" : outcome(score, chal.s);
-        addChal({ cid: chal.id || String(chal.seed), me: data.name, by: chal.by, d: diff, t: chal.t, theirs: chal.s, mine: score, result: r });
-        extra = ` 💌 ${chal.by}: ${chal.s || "no score yet"}. You: ${score}.`;
-        data.reply = location.href.split(/[?#]/)[0] + "?r=" + enc([chal.id, diff, chal.t, data.name, score, chal.by, chal.s]);
-        chal = data.pending = null;
-    } else data.reply = "";
     const res = { seed: curSeed, d: diff, t: $("cardTheme").value, m: md, won, score, moves, time: seconds, acc: Math.round(acc * 100), xp: xp + tBonus, coins, grid: moveLog.join(""), daily: newDaily };
     if (newDaily) data.daily[dayK] = { score, moves, time: seconds, grid: res.grid, acc: res.acc };
     data.lastRes = res; data.dailyRun = "";
@@ -326,8 +319,8 @@ function end(won) {
     $("winRewards").textContent = `✨ +${xp + tBonus} XP · 🪙 +${coins}${daily}${newDaily ? " · 📅 Daily +40 XP +30 🪙" : ""}`;
     $("winModal").classList.remove("hidden");
     tone(880, .2); checkAch(); render();
-    renderChal();
     if (window.MCX) MCX.end(res);
+    if (window.CH) CH.finish(res);
 }
 
 function togglePause() {
@@ -370,70 +363,6 @@ function selectTab(id) {
    friend's result isn't sent back automatically; the friend sends a result link back. */
 const enc = a => btoa(unescape(encodeURIComponent(JSON.stringify(a)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const dec = c => JSON.parse(decodeURIComponent(escape(atob(c.replace(/-/g, "+").replace(/_/g, "/")))));
-function parseChallenge(txt) {
-    txt = (txt || "").trim(); if (!txt) return null;
-    try {
-        let code = txt;
-        if (/[?&=]/.test(txt) || /^https?:/i.test(txt)) {
-            const q = new URLSearchParams(txt.slice(txt.indexOf("?") + 1));
-            if (q.get("c")) code = q.get("c");
-            else if (q.get("d")) return validChal({ d: q.get("d"), t: q.get("t"), m: q.get("m"), by: q.get("by"), s: q.get("s") });
-            else return null;
-        }
-        const [d, t, m, by, s, id, seed, mv, tm] = dec(code);
-        return validChal({ d, t, m, by, s, id, seed, mv, tm });
-    } catch (e) { return null; }
-}
-function validChal(c) {
-    if (!pairCount[c.d] || !sets[c.t]) return null;
-    c.seed = c.seed || hash([c.d, c.t, c.by, c.s].join());
-    return { d: c.d, t: c.t, m: ["solo", "treasure", "timed"].includes(c.m) ? c.m : "solo", by: String(c.by || "A friend").slice(0, 16),
-        s: Math.max(0, +c.s || 0), id: String(c.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 12), seed: (+c.seed || 0) >>> 0, mv: +c.mv || 0, tm: +c.tm || 0 };
-}
-function chalLink(o) {
-    const code = enc([o.d, o.t, o.m, o.by, o.s, o.id, o.seed, o.mv, o.tm]);
-    return { code, url: `${location.href.split(/[?#]/)[0]}?c=${code}` };
-}
-function makeLink() {
-    if (!curSeed) newGame();
-    const r = data.lastRes && data.lastRes.seed === curSeed ? data.lastRes : null;
-    const o = { d: $("difficulty").value, t: $("cardTheme").value, m: mode() === "duo" ? "solo" : mode(), by: data.name, s: r ? r.score : 0, id: rid(), seed: curSeed, mv: r ? r.moves : 0, tm: r ? r.time : 0 };
-    const { code, url } = chalLink(o);
-    data.made = [...(data.made || []), o.id].slice(-50); save();
-    $("chCode").textContent = code; $("chLink").textContent = url + (r ? "" : "  (no score yet — your friend will play this exact board first-come)");
-    $("copyChallenge").disabled = false; $("copyChallenge").dataset.url = url;
-}
-function copyLink() {
-    const url = $("copyChallenge").dataset.url, ok = () => say("Link copied! 💌");
-    if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, () => say("Copy failed. Select the link manually."));
-    else { const t = document.createElement("textarea"); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok(); } catch (e) { } t.remove(); }
-}
-const outcome = (a, b) => a > b ? "win" : a < b ? "lose" : "tie";
-function addChal(e) {
-    if (data.challenges.some(x => x.cid === e.cid && x.me === e.me && x.by === e.by)) return false;
-    data.challenges.unshift({ ...e, date: Date.now() }); data.challenges = data.challenges.slice(0, 50); save(); return true;
-}
-function takeResult(txt) {
-    try {
-        const [id, d, t, by, s, me, mine] = dec(new URLSearchParams(txt.slice(txt.indexOf("?"))).get("r"));
-        if (!(data.made || []).includes(id)) { say("Open this in the browser that created the challenge"); return true; }
-        const ok = addChal({ cid: id, me: String(me), by: String(by).slice(0, 16), d: pairCount[d] ? d : "easy", t: sets[t] ? t : "animals", mine: +mine || 0, theirs: +s || 0, result: +mine ? outcome(+mine, +s) : "sent" });
-        render(); say(ok ? "Friend's result saved 📜" : "That result is already saved");
-    } catch (e) { say("That result link isn't valid 🤔"); }
-    return true;
-}
-function setChal(c, startNow) {
-    chal = data.pending = c; save();
-    if (startNow) playMode(c.m, { d: c.d, t: c.t, seed: c.seed || undefined });
-    renderChal();
-}
-function renderChal() {
-    $("chDetails").innerHTML = chal
-        ? `<div class="row"><span><b>${esc(chal.by)}</b> challenges you!<br><small>${chal.d} · ${chal.t} cards · ${chal.m} mode${chal.seed ? " · same board for both of you" : ""}${chal.s ? ` · ${chal.mv} moves, ${format(chal.tm)}` : ""}</small></span><b>${chal.s ? "Beat " + chal.s : "Be first!"}</b></div><div class="actions left"><button class="primary" id="chStart">▶ Start challenge</button></div>`
-        : "No active challenge.";
-    const b = $("chStart"); if (b) b.onclick = () => playMode(chal.m, { d: chal.d, t: chal.t, seed: chal.seed || undefined });
-}
-
 /* ================= MINI GAMES ================= */
 let mt = [];
 const later = (f, ms) => { const t = setTimeout(f, ms); mt.push(t); return t; };
@@ -642,10 +571,6 @@ function render() {
 
     renderLb();
 
-    /* friend history */
-    const RES = { win: "🏆 Won", lose: "Lost", tie: "🤝 Tie", sent: "📨 Played" };
-    $("chHistory").innerHTML = data.challenges.length ? data.challenges.map((c, i) => `<div class="row"><span>${esc(c.me || data.name)} vs ${esc(c.by)} · ${esc(c.d)}/${esc(c.t)}<br><small>${new Date(c.date).toLocaleDateString()} · You ${+c.mine} · Them ${+c.theirs || "—"}</small></span><span><b>${RES[c.result] || "Lost"}</b><button class="soft" data-del="${i}" aria-label="Delete entry">✕</button></span></div>`).join("") : '<p class="muted">No finished challenges yet.</p>';
-
     /* settings */
     $("appTheme").value = data.theme;
     $("fxToggle").textContent = data.fx ? "On" : "Off";
@@ -696,14 +621,6 @@ function init() {
     $("hintBtn").onclick = hint; $("timeBtn").onclick = boost;
     $("pauseBtn").onclick = togglePause; $("resumeBtn").onclick = togglePause;
 
-    /* friend */
-    $("makeChallenge").onclick = makeLink; $("copyChallenge").onclick = copyLink;
-    $("joinBtn").onclick = () => { const v = $("joinInput").value.trim(); if (/[?&]r=/.test(v)) return takeResult(v);
-        const c = parseChallenge(v); if (!c) return say("That code or link isn't valid 🤔"); setChal(c, false); say("Challenge loaded 💌"); };
-
-    $("chHistory").onclick = e => { const b = e.target.closest("[data-del]"); if (b) { data.challenges.splice(+b.dataset.del, 1); render(); } };
-    confirmBtn("clearCh", "Clear all history", () => { data.challenges = []; render(); say("Challenge history cleared"); });
-
     /* settings */
     $("playerName").value = data.name; $("avatar").value = data.avatar;
     $("playerName").oninput = e => { data.name = e.target.value.trim() || "Player"; showTurn(); render(); };
@@ -715,7 +632,7 @@ function init() {
     $("defCards").onchange = e => { data.defCards = e.target.value; render(); say("Default cards saved"); };
     $("lbFilter").onchange = renderLb;
     $("restoreBtn").onclick = () => { if (data.activeGame && restoreGame(data.activeGame)) { nav("play"); selectTab("mmPane"); } else say("No saved game to restore"); };
-    confirmBtn("clearBtn", "Clear game history", () => { data.activity = []; data.records = []; data.leaderboard = []; data.challenges = []; render(); say("History cleared"); });
+    confirmBtn("clearBtn", "Clear game history", () => { data.activity = []; data.records = []; data.leaderboard = []; CH.clear(); render(); say("History cleared"); });
     confirmBtn("resetBtn", "Reset all progress", () => {
         const keep = { name: data.name, avatar: data.avatar, theme: data.theme, sound: data.sound, fx: data.fx, defDiff: data.defDiff, defCards: data.defCards };
         data = { ...JSON.parse(JSON.stringify(DEF)), ...keep }; newGame(); render(); say("Progress reset");
@@ -724,16 +641,8 @@ function init() {
 
     /* start state: URL challenge > saved game > defaults */
     $("difficulty").value = data.defDiff; $("cardTheme").value = data.defCards;
-    const q = location.search, isR = /[?&]r=/.test(q), c = q && !isR ? parseChallenge(q) : null;
-    chal = data.pending || null;
-    if (c) {
-        $("mode").value = c.m; $("difficulty").value = c.d; $("cardTheme").value = c.t; chal = data.pending = c; newGame(c.seed || undefined);
-        history.replaceState(null, "", location.pathname + "#play");
-        say(`${c.by} challenged you! Beat ${c.s} points 💌`);
-    } else if (!(data.activeGame && restoreGame(data.activeGame))) newGame();
-    renderChal();
+    if (!(data.activeGame && restoreGame(data.activeGame))) newGame();
     go(location.hash.slice(1) || "home");
-    if (isR) { takeResult(q); history.replaceState(null, "", location.pathname + "#friend"); go("friend"); }
 }
 init();
 
@@ -822,23 +731,20 @@ init();
         end(res) {
             const box = $("winExtra"); box.innerHTML = "";
             if (res.won && res.m !== "duo") {
-                const o = { d: res.d, t: res.t, m: res.m, by: data.name, s: res.score, id: rid(), seed: res.seed, mv: res.moves, tm: res.time };
-                const link = res.seed ? chalLink(o).url : "";
-                if (res.seed) { data.made = [...(data.made || []), o.id].slice(-50); save(); }
+                const link = ""; box.res = res;
                 const text = shareText(res.daily ? `Daily #${dailyNo()}` : "Memory Match", res, link);
-                box.innerHTML = `<pre class="share-pre">${esc(text)}</pre><div class="actions"><button class="soft" data-w="share">📤 Share</button>${link ? '<button class="soft" data-w="link">🔗 Challenge link</button>' : ""}<button class="soft" data-w="again">🔁 Rematch</button></div>`;
+                box.innerHTML = `<pre class="share-pre">${esc(text)}</pre><div class="actions"><button class="soft" data-w="share">📤 Share</button><button class="soft" data-w="link">🔗 Challenge link</button><button class="soft" data-w="again">🔁 Rematch</button></div>`;
                 box.dataset.text = text; box.dataset.url = link;
                 buzz([40, 60, 40]);
             } else box.innerHTML = '<div class="actions"><button class="soft" data-w="again">🔁 Rematch</button></div>';
-            if (data.reply) box.insertAdjacentHTML("beforeend", '<div class="actions"><button class="primary" data-w="reply">📨 Send result back</button></div>');
         },
         mini() { buzz(25); }
     };
     $("winExtra").addEventListener("click", e => {
         const b = e.target.closest("[data-w]"); if (!b) return;
-        if (b.dataset.w === "reply") return shareOrCopy("My Memory Club result 🧸\n" + data.reply); const box = $("winExtra");
+        const box = $("winExtra");
         if (b.dataset.w === "share") shareOrCopy(box.dataset.text, box.dataset.url);
-        else if (b.dataset.w === "link") navigator.clipboard ? navigator.clipboard.writeText(box.dataset.url).then(() => say("Challenge link copied 💌"), () => say("Copy failed")) : say("Copy not supported here");
+        else if (b.dataset.w === "link") { const url = box.dataset.url || (box.dataset.url = CH.fromGame(box.res)); render(); navigator.clipboard ? navigator.clipboard.writeText(url).then(() => say("Challenge link copied 💌"), () => say("Open Challenge a Friend to copy the link")) : say("Open Challenge a Friend to copy the link"); }
         else { $("winModal").classList.add("hidden"); newGame(); }
     });
 
@@ -941,7 +847,7 @@ init();
             if (s === 2) { data.theme = $("setTheme").value; data.tsize = +$("setText").value; render(); }
             if (s < 3) { s++; paint(); return; }
             if (remind) await setRemind(true);
-            data.setupDone = true; m.classList.add("hidden"); $("playerName").value = data.name; $("avatar").value = data.avatar; if (!chal) newGame(); render(); say(`Welcome, ${data.name}! 🧸`);
+            data.setupDone = true; m.classList.add("hidden"); $("playerName").value = data.name; $("avatar").value = data.avatar; newGame(); render(); say(`Welcome, ${data.name}! 🧸`);
         };
         paint();
     }
@@ -956,3 +862,197 @@ init();
     } catch (e) { }
     render(); setup();
 })();
+
+
+
+
+/* ===== Challenge a Friend (backend-free: links + localStorage) ===== */
+window.CH = (() => {
+    const KEY = "memoryClubChallenges_v1", AV = ["🐰", "🐻", "🐸", "🦊", "🐼", "🐱", "🦄", "🐧"], MONTH = 30 * 864e5;
+    let S = { v: 1, list: {}, seen: [], streak: 0, best: 0, active: "", invite: null }, hud = null, filter = "all";
+    try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.v === 1 && o.list) S = { ...S, ...o }; }
+    catch (e) { try { localStorage.setItem(KEY + "_corrupt", localStorage.getItem(KEY)); } catch (x) { } }
+    const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { say("Couldn't save: browser storage is full or blocked"); } };
+    const name = v => String(v || "Player").trim().slice(0, 16) || "Player";
+    const ava = v => AV.includes(v) ? v : AV[0];
+    const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+    const cap = s => s[0].toUpperCase() + s.slice(1);
+    const all = () => Object.values(S.list);
+    const okCfg = c => c && /^[a-z0-9]{4,12}$/.test(c.id) && pairCount[c.d] && Object.hasOwn(sets, c.t) && int(c.seed, 4294967295) && int(c.ts, 1e14);
+    const okRes = (r, c) => r && /^[a-z0-9]{4,12}$/.test(r.rid) && int(r.s, 1e5) && int(r.tm, 36000) && int(r.mv, 10000) && int(r.p, pairCount[c.d]) && r.mv >= r.p && typeof r.done === "boolean" && r.done === (r.p === pairCount[c.d]);
+    const cfgOf = c => ({ id: c.id, d: c.d, t: c.t, seed: c.seed, ts: c.ts, by: name(c.by), av: ava(c.av) });
+    const clean = r => ({ rid: r.rid, n: name(r.n), a: ava(r.a), s: r.s, tm: r.tm, mv: r.mv, p: r.p, done: r.done });
+    const base = () => location.href.split(/[?#]/)[0];
+    const winner = x => !x.mine || !x.theirs ? "pending" : x.mine.s !== x.theirs.s ? (x.mine.s > x.theirs.s ? "won" : "lost") : x.mine.tm !== x.theirs.tm ? (x.mine.tm < x.theirs.tm ? "won" : "lost") : "draw";
+    const who = x => x.theirs ? x.theirs.n : x.role === "joined" ? x.cfg.by : "Waiting for a friend";
+    const inviteCode = x => enc({ v: 1, ...x.cfg, r: x.role === "created" ? x.mine : null });
+    const inviteUrl = x => base() + "?challenge=" + inviteCode(x);
+    const resultUrl = x => base() + "?result=" + enc({ v: 1, ...x.cfg, res: x.mine });
+
+    /* ---- modal ---- */
+    const box = document.createElement("div");
+    box.className = "overlay hidden"; box.innerHTML = '<div class="win-box ch-box" role="dialog" aria-modal="true"></div>';
+    document.body.appendChild(box);
+    const show = html => { box.firstChild.innerHTML = html + '<div class="actions"><button class="soft" data-c="close">Close</button></div>'; box.classList.remove("hidden"); box.firstChild.scrollTop = 0; };
+    const close = () => box.classList.add("hidden");
+    const avSelect = () => `<select id="chAv">${AV.map(a => `<option ${a === data.avatar ? "selected" : ""}>${a}</option>`).join("")}</select>`;
+    const profile = () => `<label>Your username<input id="chName" maxlength="16" value="${esc(data.name)}"></label><label>Avatar${avSelect()}</label>`;
+    const readProfile = () => { data.name = name($("chName").value); data.avatar = ava($("chAv").value); $("playerName").value = data.name; $("avatar").value = data.avatar; render(); };
+    const RULES = "<ul class='ch-rules'><li>Same board and same clock for both players.</li><li>No hints or time boosts. Your first finished attempt counts.</li><li>Higher score wins; a tie goes to the faster time.</li></ul>";
+    const info = c => `<p>🧠 Memory Match · ${cap(c.d)} · ${pairCount[c.d]} pairs · ${timeLimit[c.d]}s · ${$("cardTheme").querySelector(`[value="${c.t}"]`).text}<br>ID <b>${c.id}</b></p>`;
+    const shareBtns = kind => `<div class="actions"><button class="primary" data-c="copy" data-k="${kind}">${kind === "result" ? "Copy result link" : "Copy challenge link"}</button><button class="soft" data-c="wa" data-k="${kind}">WhatsApp</button><button class="soft" data-c="share" data-k="${kind}">${kind === "result" ? "Send result" : "Share"}</button>${kind === "invite" ? '<button class="soft" data-c="copy" data-k="code">Copy code</button>' : ""}</div><textarea class="ch-link" readonly></textarea>`;
+    const fill = (x, kind) => { box.dataset.id = x.key; const t = box.querySelector(".ch-link"); if (t) t.value = kind === "result" ? resultUrl(x) : inviteUrl(x); };
+
+    function createForm() {
+        const opts = (id, v) => $(id).innerHTML.replace(`value="${v}"`, `value="${v}" selected`);
+        show(`<h2>💌 New challenge</h2>${profile()}<label>Game<select disabled><option>🧠 Memory Match</option></select></label><label>Difficulty<select id="chD">${opts("difficulty", $("difficulty").value)}</select></label><label>Card theme<select id="chT">${opts("cardTheme", $("cardTheme").value)}</select></label>${RULES}<div class="actions"><button class="primary" data-c="create">Create challenge</button></div>`);
+    }
+    function add(cfg, role, extra) {
+        const x = { key: cfg.id, cfg, role, mine: null, theirs: null, date: Date.now(), paid: false, ...extra };
+        S.list[x.key] = x; store(); return x;
+    }
+    function make(d, t, seed = r32()) { return add({ id: rid().padEnd(6, "0"), d, t, seed, ts: Date.now(), by: data.name, av: data.avatar }, "created"); }
+    function confirmScreen(x) {
+        show(`<div class="trophy">💌</div><h2>${x.mine ? "Invite a friend" : "Challenge ready!"}</h2>${info(x.cfg)}${x.mine ? "" : '<p>Play first so your friend sees the score to beat, or share now.</p><div class="actions"><button class="primary" data-c="play">▶ Play my turn</button></div>'}${shareBtns("invite")}`);
+        fill(x, "invite");
+    }
+    function invitation() {
+        const c = S.invite; if (!c) return;
+        show(`<div class="trophy">${c.av}</div><h2>${esc(c.by)} challenges you!</h2>${info(c)}${c.r ? `<p>Score to beat: <b>${c.r.s}</b></p>` : ""}${RULES}${profile()}<div class="actions"><button class="primary" data-c="join">Join challenge</button></div>`);
+    }
+    function join() {
+        readProfile(); const c = S.invite; if (!c) return;
+        const x = S.list[c.id] || add(cfgOf(c), "joined", { theirs: c.r }); S.invite = null; store(); play(x);
+    }
+
+    /* ---- gameplay ---- */
+    function lock(on) {
+        ["difficulty", "mode", "cardTheme", "newBtn", "hintBtn", "timeBtn"].forEach(i => $(i).disabled = on);
+        clearInterval(hud); $("chHud").classList.toggle("hidden", !on);
+        if (on) { paintHud(); hud = setInterval(paintHud, 400); }
+    }
+    function paintHud() {
+        const x = S.list[S.active]; if (!x) return;
+        const d = x.cfg.d, n = pairCount[d], score = Math.round(matched * 20 * DM[d]);
+        $("chHud").innerHTML = `<span>${data.avatar} <b>${esc(data.name)}</b> · ID ${x.cfg.id}</span><span>⭐ ${score} · 🃏 ${(n - matched) * 2} left</span><button class="soft" data-c="quit">Quit</button>`;
+    }
+    function play(x) {
+        close();
+        if (x.mine) return say("You already played this one. Replays don't change your result.");
+        if (S.active === x.key && curSeed === x.cfg.seed && !finished) { lock(true); nav("play"); return selectTab("mmPane"); }
+        replay(x); S.active = x.key; store(); lock(true);
+    }
+    function replay(x) { S.active = ""; lock(false); playMode("solo", { d: x.cfg.d, t: x.cfg.t, seed: x.cfg.seed }); }
+
+    function settle(x) {
+        const w = winner(x); if (w === "pending" || x.paid) return;
+        x.paid = true;
+        if (w === "won") { S.streak++; S.best = Math.max(S.best, S.streak); addXp(30); addCoins(15); }
+        else S.streak = 0;
+        store(); checkAch(); render();
+    }
+    function finish(res) {
+        const x = S.list[S.active]; if (!x || res.seed !== x.cfg.seed || res.d !== x.cfg.d) return;
+        S.active = ""; lock(false);
+        x.mine = { rid: rid().padEnd(6, "0"), n: data.name, a: data.avatar, s: res.score, tm: res.time, mv: res.moves, p: matched, done: res.won };
+        x.earned = { xp: res.xp + 20, coins: res.coins + (res.won ? 10 : 0) };
+        addXp(20); if (res.won) addCoins(10);
+        store(); settle(x); all().filter(y => y !== x && y.cfg.id === x.cfg.id && !y.mine).forEach(y => { y.mine = x.mine; settle(y); }); checkAch(); render();
+        $("winModal").classList.add("hidden"); resultScreen(x);
+    }
+    function resultScreen(x) {
+        const w = winner(x), m = x.mine, t = x.theirs;
+        const card = (r, lead) => r ? `<div class="ch-player ${lead ? "lead" : ""}"><span>${r.a}</span><b>${esc(r.n)}</b><strong>${r.s}</strong><small>⏱ ${format(r.tm)} · ${r.mv} moves<br>${r.p} pairs · ${r.mv ? Math.round(r.p / r.mv * 100) : 0}% acc${r.done ? "" : " · time up"}</small></div>` : '<div class="ch-player"><span>❔</span><b>Waiting</b><small>No result yet</small></div>';
+        const head = w === "won" ? "🎉 You win!" : w === "lost" ? `${esc(t.n)} wins. So close, try another!` : w === "draw" ? "🤝 It's a draw!" : m ? "Nicely done! Waiting for your friend" : "Friend's result is in. Your turn!";
+        show(`<div class="trophy ${w === "won" ? "ch-party" : ""}">${w === "won" ? "🏆" : w === "lost" ? "🌱" : "✨"}</div><h2>${head}</h2><p>ID ${x.cfg.id} · ${cap(x.cfg.d)}${w === "pending" ? "" : ` · difference ${Math.abs(m.s - t.s)} pts · ${Math.abs(m.tm - t.tm)}s`}</p><div class="ch-vs">${card(m, w === "won")}${card(t, w === "lost")}</div>${x.earned ? `<div class="win-rewards">✨ +${x.earned.xp} XP · 🪙 +${x.earned.coins}${w === "won" ? " · win bonus +30 XP +15 🪙" : ""}<br>🔥 Win streak ${S.streak} · 🏆 ${data.ach.length}/${ACH.length} achievements</div>` : ""}<p class="tiny">Scores are self-reported by each player, not server-verified.</p>${m ? shareBtns("result") : '<div class="actions"><button class="primary" data-c="play">▶ Play my turn</button></div>'}<div class="actions">${m ? '<button class="soft" data-c="replay">🔁 Replay (practice)</button>' : ""}${x.role === "created" ? '<button class="soft" data-c="invite">Invite link</button>' : ""}<button class="soft" data-c="new">Challenge another friend</button><button class="soft" data-c="home">Dashboard</button></div>`);
+        fill(x, "result");
+    }
+
+    /* ---- links ---- */
+    function open(text) {
+        try {
+            let q = null; const s = String(text).trim();
+            if (s.length > 4000) throw 0;
+            const at = s.indexOf("?"); if (at >= 0) q = new URLSearchParams(s.slice(at + 1).split("#")[0]);
+            if (q && q.has("result")) return importResult(dec(q.get("result")));
+            const o = dec(q ? q.get("challenge") : s);
+            if (o.v !== 1 || !okCfg(o) || (o.r && !okRes(o.r, o))) throw 0;
+            if (S.list[o.id]) return detail(S.list[o.id]);
+            if (Date.now() - o.ts > MONTH) return say("This challenge has expired (30 days). Ask for a new one.");
+            S.invite = { ...cfgOf(o), r: o.r ? clean(o.r) : null }; store(); nav("friend"); invitation();
+        } catch (e) { say("That challenge link or code isn't valid 🤔"); }
+    }
+    function importResult(o) {
+        if (o.v !== 1 || !okCfg(o) || !okRes(o.res, o)) return say("That result link isn't valid 🤔");
+        let x = S.list[o.id];
+        if (!x) return show("<h2>No matching challenge</h2><p>This result belongs to a challenge that isn't saved in this browser. Open the link in the same browser where you created or joined it.</p>");
+        if (x.cfg.seed !== o.seed || x.cfg.d !== o.d || x.cfg.t !== o.t) return say("This result doesn't match your challenge settings");
+        const r = clean(o.res);
+        if (x.mine && x.mine.rid === r.rid) return say("That's your own result link. Send it to your friend.");
+        const same = all().find(y => y.cfg.id === o.id && y.theirs && y.theirs.n === r.n);
+        if (S.seen.includes(r.rid) || same && same.theirs.rid !== r.rid && same.paid) { say("A result from this player is already saved. No new rewards."); return resultScreen(same || x); }
+        if (same) x = same;
+        else if (x.theirs) { const key = o.id + "~" + r.rid; x = add(x.cfg, x.role, { key, mine: x.mine }); }
+        x.theirs = r; S.seen.push(r.rid); store(); settle(x); render(); resultScreen(x); say("Friend's result imported 📜");
+    }
+    const detail = x => x.mine || x.theirs ? resultScreen(x) : x.role === "created" ? confirmScreen(x) : (show(`<h2>${esc(x.cfg.by)}'s challenge</h2>${info(x.cfg)}<div class="actions"><button class="primary" data-c="play">▶ Play my turn</button></div>`), box.dataset.id = x.key);
+
+    /* ---- history ---- */
+    function paint() {
+        const L = all(), n = k => L.filter(x => winner(x) === k).length;
+        $("chStats").innerHTML = [["PLAYED", L.filter(x => x.mine).length], ["WON", n("won")], ["LOST", n("lost")], ["DRAWS", n("draw")], ["STREAK", S.streak]].map(([l, v]) => `<article><small>${l}</small><b>${v}</b></article>`).join("");
+        document.querySelectorAll("[data-f]").forEach(b => b.classList.toggle("active", b.dataset.f === filter));
+        const list = L.filter(x => filter === "all" || x.role === filter || winner(x) === filter).sort((a, b) => b.date - a.date);
+        const old = filter === "all" ? data.challenges.map(c => `<div class="row"><span>vs ${esc(c.by)} · ${esc(c.d)} (earlier)<br><small>You ${+c.mine} · Them ${+c.theirs || "—"}</small></span></div>`).join("") : "";
+        $("chHistory").innerHTML = list.map(x => `<div class="row"><span>Memory Match · ${cap(x.cfg.d)} · vs ${esc(who(x))}<br><small>${x.role === "created" ? "Created" : "Joined"} · ${new Date(x.date).toLocaleDateString()} · ID ${x.cfg.id} · You ${x.mine ? x.mine.s : "—"} · Them ${x.theirs ? x.theirs.s : "—"}</small></span><span><b>${cap(winner(x))}</b><button class="soft" data-c="view" data-id="${x.key}">View</button><button class="soft" data-c="del" data-id="${x.key}" aria-label="Delete">✕</button></span></div>`).join("") + old || '<p class="muted">No challenges here yet.</p>';
+    }
+    function send(how, kind) {
+        const x = S.list[box.dataset.id]; if (!x) return;
+        const text = kind === "code" ? inviteCode(x) : kind === "result" ? resultUrl(x) : inviteUrl(x);
+        const msg = kind === "result" ? "My Memory Club result 🧸" : "Can you beat me at Memory Club? 🧸";
+        const copy = () => { const t = box.querySelector(".ch-link"); t.value = text; const manual = () => { t.select(); say("Select and copy the text below"); }; navigator.clipboard ? navigator.clipboard.writeText(text).then(() => say("Copied! 💌"), manual) : manual(); };
+        if (how === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(msg + "\n" + text), "_blank", "noopener");
+        else if (how === "share" && navigator.share) navigator.share({ title: "Memory Club", text: msg, url: text }).catch(e => { if (e.name !== "AbortError") copy(); });
+        else copy();
+    }
+    document.addEventListener("click", e => {
+        const b = e.target.closest("[data-c],[data-f]"); if (!b) return;
+        if (b.dataset.f) { filter = b.dataset.f; return paint(); }
+        const c = b.dataset.c, x = S.list[b.dataset.id || box.dataset.id];
+        if (c === "close") close();
+        else if (c === "new") createForm();
+        else if (c === "create") { readProfile(); confirmScreen(make($("chD").value, $("chT").value)); paint(); }
+        else if (c === "join") join();
+        else if (["copy", "wa", "share"].includes(c)) send(c, b.dataset.k);
+        else if (c === "quit") { S.active = ""; store(); lock(false); newGame(); nav("friend"); }
+        else if (c === "home") { close(); nav("home"); }
+        else if (!x) return;
+        else if (c === "play") play(x);
+        else if (c === "replay") { close(); replay(x); }
+        else if (c === "invite") confirmScreen(x);
+        else if (c === "view") { box.dataset.id = x.key; detail(x); }
+        else if (c === "del") { delete S.list[x.key]; store(); paint(); }
+    });
+
+    ACH.push(["chal1", "💌", "Challenger", "Finish a friend challenge", () => all().filter(x => x.mine).length, 1],
+        ["chalwin", "🥇", "Friendly Rival", "Win 3 friend challenges", () => all().filter(x => winner(x) === "won").length, 3],
+        ["chalrun", "⚡", "Challenge Streak", "Win 3 challenges in a row", () => S.best, 3]);
+
+    function boot() {
+        const _new = newGame; newGame = seed => { _new(seed); const x = S.list[S.active]; if (x && curSeed !== x.cfg.seed) { S.active = ""; store(); lock(false); } };
+        const _render = render; render = () => { _render(); paint(); };
+        $("makeChallenge").onclick = createForm;
+        $("joinBtn").onclick = () => open($("joinInput").value);
+        confirmBtn("clearCh", "Clear all history", () => { clear(); render(); say("Challenge history cleared"); });
+        const x = S.list[S.active]; if (x && curSeed === x.cfg.seed && !x.mine) lock(true); else S.active = "";
+        render();
+        const q = location.search;
+        if (/[?&](challenge|result)=/.test(q)) {
+            data.setupDone = true; $("setupModal").classList.add("hidden"); save();
+            history.replaceState(null, "", location.pathname + "#friend"); go("friend"); open(q);
+        } else if (S.invite && location.hash === "#friend") invitation();
+    }
+    function clear() { S.list = {}; S.streak = 0; S.active = ""; S.invite = null; data.challenges = []; lock(false); store(); }
+    return { boot, finish, clear, fromGame(res) { const x = make(res.d, res.t, res.seed); x.mine = { rid: rid().padEnd(6, "0"), n: data.name, a: data.avatar, s: res.score, tm: res.time, mv: res.moves, p: pairCount[res.d], done: true }; store(); return inviteUrl(x); } };
+})();
+CH.boot();
