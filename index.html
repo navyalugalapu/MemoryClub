@@ -97,6 +97,7 @@
               <select id="cardTheme"><option value="animals">Cute animals</option><option value="food">Yummy treats</option><option value="space">Space buddies</option><option value="nature">Nature magic</option></select>
             </label>
           </div>
+          <div id="chHud" class="ch-hud hidden"></div>
           <div class="turnline"><b id="turn">🐰 Player</b><span id="timer">⏳ 01:30</span><span id="moves">0 moves</span></div>
           <div class="track"><div id="progress"></div></div>
           <div class="treasure-note hidden" id="treasureNote">💎 One hidden pair is the treasure. Find it for +25 bonus XP!</div>
@@ -155,27 +156,21 @@
     <!-- 4 FRIEND -->
     <section class="view hidden" id="friend">
       <div class="two">
-        <section class="panel">
-          <h3>💌 Create a challenge</h3>
-          <p class="muted">Uses your current difficulty, mode and card theme plus your best score. Send the link or code to a friend.</p>
-          <div class="actions left"><button id="makeChallenge" class="primary">Create challenge</button><button id="copyChallenge" class="soft" disabled>Copy link</button></div>
-          <p class="tiny">Code: <b id="chCode">—</b></p>
-          <p class="tiny wrap" id="chLink">Your link will appear here.</p>
-        </section>
-        <section class="panel">
-          <h3>🎟️ Join a challenge</h3>
-          <input id="joinInput" placeholder="Paste a code or link">
-          <div class="actions left"><button id="joinBtn" class="primary">Join</button></div>
-          <div id="chDetails" class="muted tiny">No active challenge.</div>
-        </section>
+        <section class="panel"><h3>💌 Challenge a friend</h3>
+          <p class="muted">Same Memory Match board, one scored try each. Share a link, then send your result back.</p>
+          <div class="actions left"><button id="makeChallenge" class="primary">Create challenge</button></div></section>
+        <section class="panel"><h3>🎟️ Join or add a result</h3>
+          <input id="joinInput" placeholder="Paste a challenge code, challenge link or result link">
+          <div class="actions left"><button id="joinBtn" class="primary">Open</button></div></section>
       </div>
-      <section class="panel">
-        <h3>📜 Challenge history</h3>
-        <div id="chHistory" class="list"></div><div class="actions left"><button id="clearCh" class="soft danger">Clear all history</button></div>
-        <p class="tiny">Play the same board from a link, then your friend sends a result link back. Automatic syncing would need a backend.</p>
+      <section class="panel"><h3>📜 Challenge history</h3>
+        <div id="chStats" class="stats-grid"></div>
+        <div class="ch-filters"><button class="tab" data-f="all">All</button><button class="tab" data-f="created">Created</button><button class="tab" data-f="joined">Joined</button><button class="tab" data-f="pending">Pending</button><button class="tab" data-f="won">Won</button><button class="tab" data-f="lost">Lost</button><button class="tab" data-f="draw">Draw</button></div>
+        <div id="chHistory" class="list"></div>
+        <div class="actions left"><button id="clearCh" class="soft danger">Clear all history</button></div>
+        <p class="tiny">No server: results arrive when you open your friend's result link. Scores are self-reported.</p>
       </section>
-    
-          </section>
+    </section>
 
     <!-- 5 ACHIEVEMENTS -->
     <section class="view hidden" id="achievements">
